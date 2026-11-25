@@ -2,7 +2,7 @@
 
 Fecha: 2026-11-25. Etiquetas: **[V]** verificado en fuente primaria (documento oficial o código leído),
 **[T]** afirmado por un tercero con prueba en dispositivo real, no reproducido por nosotros,
-**[H]** hipótesis. En los dispositivos del proyecto se han hecho las lecturas y observaciones manuales de §3.5.
+**[H]** hipótesis y **[D]** observado en los dispositivos del proyecto. En los dispositivos del proyecto se han hecho las lecturas y observaciones manuales de §3.5.
 
 ## 1. Hevy en Android
 
@@ -104,9 +104,9 @@ Notificación real en **modo serie** (Hevy 3.2.8 en español, leída con `dumpsy
 | --- | --- | --- |
 | Canal | `FOREGROUND_SERVICE_NOTIFICATION_CHANNEL_ID` | Sirve para reconocerla; el de `timer_alarm_channel_id` no se ha visto |
 | Estilo | `DecoratedCustomViewStyle` con `contentView` y `bigContentView` | **Se descarta la idea de Live Update con campos estándar** |
-| `title`, `text` | `null` | El ejercicio, la serie, el peso y las reps, si están, solo pueden venir de `RemoteViews` (issue de volcado de vistas: imprescindible) |
+| `title`, `text` | `null` | En #12 se probará si el inspector puede leer el ejercicio, la serie, el peso y las reps en las vistas propias |
 | `actions` | Una: "Completar serie", `PendingIntent` de tipo **broadcast** | El envío desde otra app se comprueba en #15. El texto está traducido |
-| Cronómetro | `showChronometer=false`, `when` no cambia en 100 s | El descanso, si está, va en las vistas |
+| Cronómetro | `showChronometer=false`, `when` no cambia en 100 s | En #12 se buscará la cuenta atrás en las vistas propias |
 | `category` | `workout` | Segunda señal para reconocerla |
 | `flags` | en curso, no borrable, servicio en primer plano, `LOCAL_ONLY` | `LOCAL_ONLY` pide no reenviarla a otros dispositivos: no contar con que Mi Fitness la pase |
 

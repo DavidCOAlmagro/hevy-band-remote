@@ -12,13 +12,13 @@
 | Componente | Viabilidad | Por qué | Qué lo confirma |
 | --- | --- | --- | --- |
 | Detectar el entrenamiento | **Muy probable** | Notificación, canal y categoría vistos en el móvil (FINDINGS §3.5) | PoC 1 |
-| Leer ejercicio, serie, peso y reps | **Incierta** | Título y texto vacíos: hay que sacarlos de `RemoteViews` | PoC 1 |
+| Leer ejercicio, serie, peso y reps | **Incierta** | Título y texto vacíos. En #12 se probará la lectura de las vistas propias | PoC 1 |
 | Completar serie, omitir y ±15 s | **Muy probable** | Acciones de tipo broadcast observadas. El envío desde nuestra app queda por probar | PoC 2 |
-| Leer el descanso restante | **Incierta** | Sin cronómetro estándar: solo podría salir de `RemoteViews` | PoC 1 |
+| Leer el descanso restante | **Incierta** | Sin cronómetro estándar. En #12 se buscará la cuenta atrás en las vistas propias | PoC 1 |
 | Accionar con el móvil bloqueado | **Incierta** | Completar y omitir funcionan al pulsar a mano. Falta comprobar el envío desde otra app | PoC 2 |
 | Ejecutar una app propia en la Band 10 | **Muy probable** | Varios proyectos; sin vía oficial de instalación | PoC 3 |
 | Comunicación con Mi Fitness chino | **Muy probable** | Probado por terceros en Band 10 | PoC 4a y 4 |
-| Comunicación con Mi Fitness global | **Incierta, con buena señal** | El servicio existe y es accesible en el móvil del proyecto (FINDINGS §3.5); falta ver si autoriza | PoC 4a |
+| Comunicación con Mi Fitness global | **Incierta, con buena señal** | Servicio registrado, exportado y sin permiso declarado. La autorización y la comunicación se probarán en #22 | PoC 4a |
 | Cuenta atrás con la app de la pulsera abierta | **Probable** | Timers Vela en primer plano | Sonda de capacidades |
 | Cuenta atrás con la app cerrada o pantalla apagada | **Dudosa** | Vela detiene las apps en segundo plano | Sonda de capacidades |
 | Vibrar al acabar el descanso | **Muy probable** | `vibrate`, `NotifyApi` o la propia notificación de Hevy reenviada | M6 |
