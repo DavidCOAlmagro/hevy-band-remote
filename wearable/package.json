@@ -1,0 +1,13 @@
+{
+  "name": "hevy-band-remote-wearable",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "test": "node --test test/hello.test.mjs",
+    "build": "node scripts/check-debug-signing.mjs && aiot build --enable-jsc"
+  },
+  "devDependencies": {
+    "@aiot-toolkit/jsc": "1.0.10",
+    "aiot-toolkit": "2.0.5"
+  }
+}

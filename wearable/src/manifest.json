@@ -1,0 +1,23 @@
+{
+  "package": "io.github.davidcoalmagro.hevybandremote",
+  "name": "Hevy Remote",
+  "versionName": "0.0.1",
+  "versionCode": 1,
+  "minPlatformVersion": 1000,
+  "icon": "/common/logo.png",
+  "deviceTypeList": ["watch"],
+  "features": [],
+  "config": {
+    "logLevel": "warn",
+    "designWidth": 212
+  },
+  "router": {
+    "entry": "pages/index",
+    "pages": {
+      "pages/index": { "component": "index" }
+    }
+  },
+  "display": {
+    "backgroundColor": "#000000"
+  }
+}
