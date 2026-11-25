@@ -1,5 +1,6 @@
 package io.github.davidcoalmagro.hevybandremote.hevysource
 
+import android.app.Notification
 import java.time.Instant
 import org.json.JSONArray
 import org.junit.Assert.assertEquals
@@ -14,7 +15,7 @@ class NotificationCaptureTest {
         var notificationReads = 0
         var extrasReads = 0
 
-        for (packageName in listOf("com.example", "com.hevy.fake", "COM.HEVY")) {
+        for (packageName in listOf("com.hevy.x", "com.hevyy", "")) {
             for (removed in listOf(false, true)) {
                 withHevyNotification(packageName) {
                     notificationReads++
@@ -23,6 +24,40 @@ class NotificationCaptureTest {
                         NotificationSnapshot(flags = 0)
                     }
                 }
+            }
+        }
+
+        assertEquals(0, notificationReads)
+        assertEquals(0, extrasReads)
+        assertEquals(0, JSONArray(capture.snapshotJson()).length())
+    }
+
+    @Test
+    fun dumpsHevyGroupNotificationAsValidJson() {
+        val capture = NotificationCapture()
+        withHevyNotification("com.hevy") {
+            capture.record("synthetic-group-key", removed = false) {
+                NotificationSnapshot(flags = Notification.FLAG_GROUP_SUMMARY)
+            }
+        }
+
+        val event = JSONArray(capture.snapshotJson()).getJSONObject(0)
+        assertEquals(Notification.FLAG_GROUP_SUMMARY, event.getInt("flags"))
+        assertEquals("published", event.getString("event"))
+        assertTrue(event.has("extras") && event.isNull("extras"))
+    }
+
+    @Test
+    fun discardsForeignGroupNotificationBeforeReadingNotificationOrExtras() {
+        val capture = NotificationCapture()
+        var notificationReads = 0
+        var extrasReads = 0
+
+        withHevyNotification("com.hevy.x") {
+            notificationReads++
+            capture.record("synthetic-foreign-group-key", removed = false) {
+                extrasReads++
+                NotificationSnapshot(flags = Notification.FLAG_GROUP_SUMMARY)
             }
         }
 
@@ -167,5 +202,29 @@ class NotificationCaptureTest {
         val array = extras.getJSONObject("array")
         assertEquals("truncated", array.getString("status"))
         assertEquals(253, array.getJSONArray("value").length())
+    }
+
+    @Test
+    fun representsMissingExtrasAsJsonNull() {
+        val capture = NotificationCapture()
+        capture.record("synthetic-key", removed = false) { NotificationSnapshot(flags = 0, extras = null) }
+
+        val event = JSONArray(capture.snapshotJson()).getJSONObject(0)
+        assertTrue(event.has("extras"))
+        assertTrue(event.isNull("extras"))
+    }
+
+    @Test
+    fun truncatesExtrasAtTheNodeLimitWithoutThrowing() {
+        val capture = NotificationCapture()
+        val hugeExtras = (0 until 400).associate { "key-$it" to it }
+        capture.record("synthetic-key", removed = false) {
+            NotificationSnapshot(flags = 0, extras = hugeExtras)
+        }
+
+        val extras = JSONArray(capture.snapshotJson()).getJSONObject(0)
+            .getJSONObject("extras")
+        assertEquals("truncated", extras.getString("status"))
+        assertEquals(255, extras.getJSONObject("value").length())
     }
 }
