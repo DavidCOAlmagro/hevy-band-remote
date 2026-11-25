@@ -33,6 +33,11 @@ internal class NotificationCapture(private val now: () -> Instant = Instant::now
     fun snapshotJson(): String = JSONArray(events).toString()
 
     @Synchronized
+    fun clearCaptures() {
+        events.clear()
+    }
+
+    @Synchronized
     fun resetActiveNotifications() {
         activeKeys.clear()
     }
