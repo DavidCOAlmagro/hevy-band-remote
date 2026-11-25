@@ -10,21 +10,24 @@ Etiquetas como en [FINDINGS](../research/FINDINGS.md): **[V]** documento oficial
 | Android SDK | Compilar e instalar | Issue #5 |
 | ADB | Instalar y leer logs | `Google.PlatformTools` en winget |
 | Node.js | Compilar la app Vela | Versión 18+ en codex-quota-band [V] |
-| OpenSSL y `keytool` | Pasar la clave a PEM | Issue #19 |
+| OpenSSL en `PATH` | Generar la identidad de firma | Windows PowerShell 5.1, issue #19 |
 | [AIoT-IDE](https://iot.mi.com/vela/quickapp/en/tools/) | Emulador oficial | Opcional |
 
 ## 2. La pareja APK + RPK
 
 [V] `interconnect` solo conecta una app Android y una quick app que compartan **nombre de paquete y firma** ([documentación](https://iot.mi.com/vela/quickapp/zh/features/network/interconnect.html)).
 
-Pasos oficiales para usar la misma clave: JKS → P12 → PEM, y separar `private.pem` y `certificate.pem`.
+`tools/new-signing-identity.ps1` genera una sola clave y un solo certificado en los dos formatos. Desde la raíz del repositorio, elige una carpeta nueva bajo un directorio privado que ya exista fuera de cualquier checkout de Git.
 
-```sh
-keytool -importkeystore -srckeystore keystore.jks -destkeystore keystore.p12 -srcstoretype jks -deststoretype pkcs12
-openssl pkcs12 -nodes -in keystore.p12 -out keystore.pem
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/new-signing-identity.ps1 -OutputDirectory "$env:USERPROFILE\hevy-band-signing"
 ```
 
-Los dos PEM van en `wearable/sign/debug` y `wearable/sign/release`. **Nunca se suben a git** (ADR-0006). Si faltan, aiot-toolkit puede usar su propia clave pública de ejemplo [T]: la compilación instalable debe fallar si no están.
+El script pide la contraseña del PKCS#12 con entrada oculta. Usa una contraseña larga de 6 a 128 caracteres ASCII imprimibles y guárdala en tu gestor de contraseñas. Para Android usa `hevy-band-remote.p12` con el alias `hevy-band-remote` y la misma contraseña para el almacén y la clave. Para Vela, el script copia `private.pem` y `certificate.pem` a `wearable/sign/debug` y `wearable/sign/release`. Esas rutas están ignoradas por Git. Si ya existe la carpeta de salida o alguno de los PEM de Vela, el script falla y conserva los archivos existentes.
+
+Guarda una copia cifrada de la carpeta externa y conserva la contraseña del PKCS#12 en el gestor. `private.pem` contiene la clave privada sin cifrar. Mantén la carpeta externa y el checkout con acceso privado y evita guardarlos en ubicaciones compartidas. Para recuperar la identidad, restaura el PKCS#12 y copia los dos PEM de la copia de seguridad a ambos directorios de Vela. Perder la clave obliga a reinstalar ambas apps. [ADR-0006](../adr/0006-firma-e-identidad.md)
+
+Si faltan los PEM, aiot-toolkit puede usar su propia clave pública de ejemplo [T]. La compilación instalable debe fallar en ese caso.
 
 ## 3. App de la pulsera (Vela JS)
 
