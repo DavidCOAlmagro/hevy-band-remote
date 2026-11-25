@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["v", "t", "id"],
+  "properties": {
+    "v": {"const": 1},
+    "t": {"enum": ["hello", "welcome", "get_state", "state", "cmd", "ack", "ping", "pong", "error"]},
+    "id": {"type": "string", "pattern": "^[wp]-[0-9]{1,9}$"},
+    "sid": {"type": "string", "pattern": "^[0-9a-f]{8}$"},
+    "ref": {"type": "string", "pattern": "^[wp]-[0-9]{1,9}$"},
+    "reason": {"$ref": "#/$defs/reason"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"t": {"const": "welcome"}}},
+      "then": {"required": ["sid", "ref"]}
+    },
+    {
+      "if": {"properties": {"t": {"const": "state"}}},
+      "then": {
+        "required": ["sid", "rev", "phase", "actions"],
+        "properties": {
+          "rev": {"type": "integer", "minimum": 0},
+          "phase": {"enum": ["none", "set", "rest", "unknown_format"]},
+          "exercise": {"type": ["string", "null"], "maxLength": 60},
+          "set": {"type": ["integer", "null"], "minimum": 1},
+          "sets": {"type": ["integer", "null"], "minimum": 1},
+          "weight": {"type": ["string", "null"], "maxLength": 16},
+          "reps": {"type": ["string", "null"], "maxLength": 16},
+          "rest": {
+            "type": ["object", "null"],
+            "required": ["remainingMs"],
+            "properties": {
+              "remainingMs": {"type": "integer", "minimum": 0},
+              "totalMs": {"type": ["integer", "null"], "minimum": 0}
+            }
+          },
+          "actions": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/action"}}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"t": {"const": "cmd"}}},
+      "then": {
+        "required": ["sid", "rev", "action"],
+        "properties": {
+          "rev": {"type": "integer", "minimum": 0},
+          "action": {"$ref": "#/$defs/action"}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"t": {"const": "ack"}}},
+      "then": {
+        "required": ["sid", "ref", "status"],
+        "properties": {
+          "status": {"enum": ["accepted", "confirmed", "unconfirmed", "rejected", "failed"]}
+        },
+        "if": {"properties": {"status": {"const": "rejected"}}},
+        "then": {"required": ["reason"]}
+      }
+    },
+    {
+      "if": {"properties": {"t": {"const": "pong"}}},
+      "then": {"required": ["ref"]}
+    },
+    {
+      "if": {"properties": {"t": {"const": "error"}}},
+      "then": {"required": ["reason"]}
+    }
+  ],
+  "$defs": {
+    "action": {"enum": ["complete_set", "skip_rest", "rest_plus", "rest_minus"]},
+    "reason": {"enum": ["stale", "busy", "unavailable", "locked", "unknown_format", "no_workout", "version"]}
+  }
+}

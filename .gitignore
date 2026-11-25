@@ -33,3 +33,23 @@ google-services.json
 
 # Android Profiling
 *.hprof
+
+# hevy-band-remote: nada sensible ni propietario
+*.jks
+*.keystore
+*.p12
+*.pem
+*.aar
+*.apk
+*.aab
+*.rpk
+*.log
+local.properties
+wearable/sign/
+captures/
+node_modules/
+dist/
+__pycache__/
+.venv/
+.claude/settings.local.json
+.claude/worktrees/
