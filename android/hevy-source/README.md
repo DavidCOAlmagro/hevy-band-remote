@@ -12,13 +12,12 @@ la persona propietaria habilita manualmente el acceso a notificaciones.
 2. En una sesión de diagnóstico autorizada, la persona propietaria habilita el
    acceso al listener y reproduce la publicación, el cambio y la retirada de
    una notificación de Hevy.
-3. Con el depurador conectado al proceso de la app, detente después de
-   `capture.record(...)` dentro de uno de los callbacks de
-   `HevyNotificationListenerService`. Evalúa `capture.snapshotJson()` para ver
-   el array JSON en el depurador. Trata el contenido como datos privados.
+3. Desde la [pantalla de capturas](../app/README.md), revisa el historial,
+   exporta el JSON o borra todos los eventos guardados.
 
-El buffer conserva los últimos 32 eventos en la instancia del servicio. El
-volcado queda fuera de los archivos, Logcat y las interfaces de la app.
+El listener y la pantalla comparten un buffer en memoria con los últimos
+32 eventos. El JSON se escribe en un archivo cuando la persona elige un
+destino de exportación.
 
 ## Formato y límites
 

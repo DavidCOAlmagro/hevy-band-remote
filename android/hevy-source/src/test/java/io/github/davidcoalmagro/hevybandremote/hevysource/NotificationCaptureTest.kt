@@ -134,6 +134,22 @@ class NotificationCaptureTest {
     }
 
     @Test
+    fun clearEmptiesTheBufferWhileContinuingToTrackActiveNotifications() {
+        val capture = NotificationCapture()
+        capture.record("synthetic-active", false) { NotificationSnapshot(flags = 1) }
+        capture.record("synthetic-other", false) { NotificationSnapshot(flags = 2) }
+        assertEquals(2, JSONArray(capture.snapshotJson()).length())
+
+        capture.clearCaptures()
+
+        assertEquals("[]", capture.snapshotJson())
+        capture.record("synthetic-active", false) { NotificationSnapshot(flags = 3) }
+        val events = JSONArray(capture.snapshotJson())
+        assertEquals(1, events.length())
+        assertEquals("changed", events.getJSONObject(0).getString("event"))
+    }
+
+    @Test
     fun boundsLargeExtrasAndMarksTruncation() {
         val capture = NotificationCapture()
         capture.record("synthetic-key", false) {

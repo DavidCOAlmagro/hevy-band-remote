@@ -7,7 +7,13 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 
 class HevyNotificationListenerService : NotificationListenerService() {
-    private val capture = NotificationCapture()
+    companion object {
+        private val capture = NotificationCapture()
+
+        fun snapshotJson(): String = capture.snapshotJson()
+
+        fun clearCaptures() = capture.clearCaptures()
+    }
 
     // Android delivers listener callbacks on the main thread on all supported SDKs.
     override fun onNotificationPosted(sbn: StatusBarNotification, rankingMap: RankingMap) {
@@ -24,6 +30,11 @@ class HevyNotificationListenerService : NotificationListenerService() {
 
     override fun onListenerDisconnected() {
         capture.resetActiveNotifications()
+    }
+
+    override fun onDestroy() {
+        capture.resetActiveNotifications()
+        super.onDestroy()
     }
 }
 

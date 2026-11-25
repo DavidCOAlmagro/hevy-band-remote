@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="capture_row_height">36dp</dimen>
+    <string name="capture_title">Capturas de Hevy</string>
+    <string name="notification_access_enabled">Acceso a notificaciones habilitado.</string>
+    <string name="notification_access_disabled">Acceso a notificaciones deshabilitado.</string>
+    <string name="open_settings">Abrir ajustes de notificaciones</string>
+    <string name="settings_unavailable">No se pudieron abrir los ajustes de acceso a notificaciones.</string>
+    <string name="privacy_warning">Antes de compartir el archivo, revísalo y retira los datos personales.</string>
+    <string name="export_captures">Exportar JSON</string>
+    <string name="clear_captures">Borrar todas las capturas</string>
+    <string name="clear_confirmation">Se vaciará el historial de la app. Los archivos exportados se conservan.</string>
+    <string name="clear_confirm">Borrar</string>
+    <string name="capture_history">Historial</string>
+    <string name="refresh_captures">Actualizar historial</string>
+    <string name="no_captures">Todavía no hay capturas.</string>
+    <string name="capture_row">%1$s · %2$s · %3$s</string>
+    <string name="capture_published">Publicación</string>
+    <string name="capture_changed">Cambio</string>
+    <string name="capture_removed">Retirada</string>
+    <string name="picker_unavailable">No se pudo abrir el selector de archivos.</string>
+    <string name="export_complete">Archivo JSON guardado.</string>
+    <string name="export_failed">No se pudo guardar el archivo JSON. Prueba con otra ubicación.</string>
+</resources>

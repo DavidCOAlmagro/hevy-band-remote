@@ -29,4 +29,5 @@ kotlin {
 dependencies {
     implementation(project(":core"))
     implementation(project(":hevy-source"))
+    testImplementation("junit:junit:4.13.2")
 }
