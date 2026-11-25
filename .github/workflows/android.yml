@@ -28,7 +28,10 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Provision Android SDK packages
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+        uses: android-actions/setup-android@v4.0.3
+        with:
+          cmdline-tools-version: '11076708'
+          packages: 'platforms;android-35 build-tools;35.0.0'
       - name: Run tests and assemble debug APK
         run: ./gradlew test assembleDebug
       - name: Check debug APK permissions
