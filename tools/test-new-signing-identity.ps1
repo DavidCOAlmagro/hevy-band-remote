@@ -16,7 +16,7 @@ function Assert-Refusal {
     catch {
         $message = $_.Exception.Message
         Assert-True (-not $message.Contains($testPassword)) 'A refusal disclosed the password.'
-        Assert-True ($message.Contains($ExpectedError)) 'The script refused for an unexpected reason.'
+        Assert-True (-not $ExpectedError -or $message.Contains($ExpectedError)) 'The script refused for an unexpected reason.'
         return
     }
     throw 'The script accepted an invalid or conflicting path or password.'
@@ -61,6 +61,32 @@ try {
     Assert-True (-not (Test-Path -LiteralPath $outputDirectory)) 'An invalid password left an identity behind.'
     Assert-True (@(Get-ChildItem -LiteralPath $testRoot -Force -Filter '.hevy-signing-*').Count -eq 0) 'Staging material was left behind.'
     Write-Output 'PASS: unsafe output paths and invalid passwords are rejected and staging is cleaned up.'
+
+    $originalScript = [IO.File]::ReadAllText($scriptPath)
+    $moveStatement = '[IO.File]::Move($stagedPem, $destination)'
+    Assert-True ($originalScript.Contains($moveStatement)) 'The fixture could not locate PEM promotion.'
+    $collisionAndMove = @'
+if ($relativePath -eq 'wearable/sign/release/private.pem') {
+    [IO.File]::WriteAllText($destination, 'existing fixture')
+}
+[IO.File]::Move($stagedPem, $destination)
+'@
+    [IO.File]::WriteAllText($scriptPath, $originalScript.Replace($moveStatement, $collisionAndMove))
+    try { Assert-Refusal $outputDirectory $securePassword }
+    finally { [IO.File]::WriteAllText($scriptPath, $originalScript) }
+
+    $signDirectory = Join-Path $repoRoot 'wearable\sign'
+    $debugDirectory = Join-Path $signDirectory 'debug'
+    $releaseDirectory = Join-Path $signDirectory 'release'
+    $collisionPath = Join-Path $releaseDirectory 'private.pem'
+    Assert-True ([IO.Directory]::Exists($debugDirectory)) 'The failure did not exercise debug installation.'
+    Assert-True (@(Get-ChildItem -LiteralPath $debugDirectory -Force).Count -eq 0) 'Failed release installation left debug PEMs or staging files.'
+    Assert-True ([IO.File]::ReadAllText($collisionPath) -ceq 'existing fixture') 'Failed release installation changed a conflicting PEM.'
+    Assert-True (@(Get-ChildItem -LiteralPath $releaseDirectory -Force).Count -eq 1) 'Failed release installation left extra files.'
+    Assert-True (-not (Test-Path -LiteralPath $outputDirectory)) 'Failed installation published the external identity.'
+    Assert-True (@(Get-ChildItem -LiteralPath $testRoot -Force -Filter '.hevy-signing-*').Count -eq 0) 'Failed installation left external staging material.'
+    [IO.File]::Delete($collisionPath)
+    Write-Output 'PASS: a late release collision preserves the conflicting file and rolls back debug PEMs and staging.'
 
     $transcript = (& $scriptPath -OutputDirectory $outputDirectory -Password $securePassword *>&1 | Out-String)
     Assert-True (-not $transcript.Contains($testPassword)) 'The script output disclosed the password.'

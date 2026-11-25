@@ -113,9 +113,23 @@ try {
     foreach ($relativePath in $signPaths) {
         $destination = Join-Path $repoRoot $relativePath
         $source = Join-Path $stagingDirectory (Split-Path -Leaf $destination)
-        [void][IO.Directory]::CreateDirectory((Split-Path -Parent $destination))
-        [IO.File]::Copy($source, $destination, $false)
-        $copies.Add($destination)
+        $signDirectory = Split-Path -Parent $destination
+        [void][IO.Directory]::CreateDirectory($signDirectory)
+        $stagedPem = Join-Path $signDirectory ('.hevy-signing-' + [Guid]::NewGuid().ToString('N') + '.pem')
+        $stagedStream = [IO.File]::Open($stagedPem, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
+        try {
+            try {
+                $sourceStream = [IO.File]::OpenRead($source)
+                try { $sourceStream.CopyTo($stagedStream) }
+                finally { $sourceStream.Dispose() }
+            }
+            finally { $stagedStream.Dispose() }
+            [IO.File]::Move($stagedPem, $destination)
+            $copies.Add($destination)
+        }
+        finally {
+            [IO.File]::Delete($stagedPem)
+        }
     }
     [IO.Directory]::Move($stagingDirectory, $output.FullName)
 }
