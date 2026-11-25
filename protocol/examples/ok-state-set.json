@@ -1,0 +1,1 @@
+{"v": 1, "t": "state", "id": "p-2", "sid": "0a1b2c3d", "rev": 41, "phase": "set", "exercise": "Press banca", "set": 2, "sets": 4, "weight": "60 kg", "reps": "8", "rest": null, "actions": ["complete_set"]}
