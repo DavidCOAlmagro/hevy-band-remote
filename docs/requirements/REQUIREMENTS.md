@@ -1,7 +1,7 @@
 # Requisitos
 
 Estados: **Confirmado** (probado en nuestros dispositivos), **Pendiente** (viable sobre el papel), **Bloqueado** (sin mecanismo conocido), **Inviable**.
-Hoy no hay ninguno confirmado: no se ha hecho ninguna prueba física. Las cifras son objetivos que se revisan en G1 y G2.
+En [G0](../research/FEASIBILITY.md) se observaron la notificación de Hevy y el reproductor habitual en el equipo del proyecto. Los criterios de aceptación de la integración siguen pendientes de sus PoC. Las cifras son objetivos que se revisan en G1 y G2.
 
 ## Funcionales
 
