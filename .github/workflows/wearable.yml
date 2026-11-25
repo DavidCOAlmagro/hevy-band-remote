@@ -1,0 +1,39 @@
+name: wearable
+
+on:
+  pull_request:
+    paths:
+      - 'wearable/**'
+      - '.github/workflows/wearable.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'wearable/**'
+      - '.github/workflows/wearable.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build test RPK (not installable)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: wearable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: wearable/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - name: Build with the public example key for CI only
+        run: |
+          test ! -e sign
+          ./node_modules/.bin/aiot build --enable-jsc
+      - name: Verify packaged bytecode
+        run: python scripts/check-rpk.py

@@ -1,0 +1,43 @@
+<template>
+  <div class="page">
+    <text class="greeting">Hello, world!</text>
+    <input class="exit" type="button" value="Exit" @click="exitApp" />
+  </div>
+</template>
+
+<script>
+export default {
+  exitApp() {
+    this.$app.exit()
+  }
+}
+</script>
+
+<style>
+.page {
+  width: 100%;
+  height: 100%;
+  background-color: #000000;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+.greeting {
+  width: 168px;
+  font-size: 22px;
+  line-height: 32px;
+  text-align: center;
+  color: #ffffff;
+}
+
+.exit {
+  width: 136px;
+  height: 64px;
+  margin-top: 20px;
+  border-radius: 32px;
+  background-color: #d7e8ff;
+  font-size: 22px;
+  color: #101820;
+}
+</style>
