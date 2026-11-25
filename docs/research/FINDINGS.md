@@ -130,6 +130,8 @@ En **modo descanso** (observado durante algo más de un minuto) es la misma noti
 
 ## 4. Proyectos revisados
 
+Lista ampliada, herramientas y trucos en [RESOURCES](RESOURCES.md); cómo hacer las apps, en la [guía de desarrollo](../setup/DEVELOPMENT.md).
+
 | Proyecto | Licencia | ¿Útil? | Nota |
 | --- | --- | --- | --- |
 | [codex-quota-band](https://github.com/Vincent-hechuan/codex-quota-band) | MIT | **Referencia principal** | Band 10, SDK oficial, reconexión, pruebas documentadas |
