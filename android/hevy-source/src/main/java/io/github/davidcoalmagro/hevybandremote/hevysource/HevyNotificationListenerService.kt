@@ -2,21 +2,23 @@ package io.github.davidcoalmagro.hevybandremote.hevysource
 
 import android.app.Notification
 import android.app.PendingIntent
+import android.content.Context
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 
 class HevyNotificationListenerService : NotificationListenerService() {
     private val capture = NotificationCapture()
 
+    // Android delivers listener callbacks on the main thread on all supported SDKs.
     override fun onNotificationPosted(sbn: StatusBarNotification, rankingMap: RankingMap) {
         withHevyNotification(sbn.packageName) {
-            capture.record(sbn.key, removed = false) { sbn.notification.toSnapshot() }
+            capture.record(sbn.key, removed = false) { sbn.notification.toSnapshot(this) }
         }
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification, rankingMap: RankingMap, reason: Int) {
         withHevyNotification(sbn.packageName) {
-            capture.record(sbn.key, removed = true) { sbn.notification.toSnapshot() }
+            capture.record(sbn.key, removed = true) { sbn.notification.toSnapshot(this) }
         }
     }
 
@@ -25,7 +27,7 @@ class HevyNotificationListenerService : NotificationListenerService() {
     }
 }
 
-private fun Notification.toSnapshot(): NotificationSnapshot {
+internal fun Notification.toSnapshot(context: Context): NotificationSnapshot {
     val payload = extras
     return NotificationSnapshot(
         channelId = channelId,
@@ -41,6 +43,7 @@ private fun Notification.toSnapshot(): NotificationSnapshot {
                 CapturedAction(it.title, it.isAuthenticationRequired, it.actionIntent?.publicType())
             }
         },
+        remoteViews = captureRemoteViews(context),
     )
 }
 

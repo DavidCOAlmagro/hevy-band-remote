@@ -42,7 +42,33 @@ volcado queda fuera de los archivos, Logcat y las interfaces de la app.
   `pendingIntentType`. El tipo es `activity`, `broadcast`,
   `foregroundService`, `service`, `unknown` cuando el SDK no lo identifica,
   o `null` si falta el `PendingIntent`. La PoC se limita a leer metadatos
-  públicos. La revisión de la estructura real de Hevy queda pendiente de la
-  captura en un dispositivo.
+  públicos.
+- `remoteViews` contiene `contentView`, `bigContentView` y
+  `headsUpContentView`. Cada variante ausente vale `null`. Las presentes se
+  inflan en el hilo principal del listener con `RemoteViews.apply()` y se
+  inspeccionan sin adjuntarlas a una ventana. El árbol empieza en `root` y
+  conserva el orden de los hijos en `children`.
+- Cada nodo recoge `class`, `idName` si se resuelve el nombre del recurso,
+  `text` en vistas `TextView`, `contentDescription`, `visibility`, `clickable`
+  e `isChronometer`. `visibility` representa el valor de la propia vista
+  (`0` visible, `4` invisible, `8` oculta). Los textos y descripciones se
+  limitan a 1024 caracteres. Cada árbol conserva hasta 128 nodos y 16 niveles
+  contando la raíz. Si se omite parte del árbol, `truncated` vale `true`.
+- Si falla la inflación de una variante o la lectura de un nodo, su
+  `diagnostic` guarda un motivo (`inflationFailed` o `viewReadFailed`) y el
+  tipo de excepción. Los mensajes, las causas y las trazas de las excepciones
+  quedan fuera del JSON. Se sigue leyendo el resto de variantes y nodos
+  accesibles.
 
-[API del listener](https://developer.android.com/reference/android/service/notification/NotificationListenerService) · [Campos de notificación](https://developer.android.com/reference/android/app/Notification) · [Tipos de PendingIntent](https://developer.android.com/reference/android/app/PendingIntent)
+La inflación de vistas reales de Hevy sigue siendo una hipótesis. Android puede
+omitir las vistas en la notificación o impedir el acceso a recursos de otra app.
+La captura registra propiedades sin pulsar vistas, ejecutar `PendingIntent` ni
+inferir en qué fase está el entrenamiento.
+
+## Pruebas
+
+Desde `android/`, ejecuta `./gradlew test assembleDebug` según el
+[README de Android](../README.md). Robolectric prueba la inflación con
+`RemoteViews` sintéticos en la API 35 sin dispositivos ni cuentas.
+
+[API del listener](https://developer.android.com/reference/android/service/notification/NotificationListenerService) · [Campos de notificación](https://developer.android.com/reference/android/app/Notification) · [Tipos de PendingIntent](https://developer.android.com/reference/android/app/PendingIntent) · [RemoteViews.apply()](https://developer.android.com/reference/android/widget/RemoteViews#apply(android.content.Context,%20android.view.ViewGroup))

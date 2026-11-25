@@ -48,6 +48,7 @@ internal data class NotificationSnapshot(
     val countDown: Boolean? = null,
     val extras: Any? = null,
     val actions: List<CapturedAction?>? = null,
+    val remoteViews: JSONObject? = null,
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("channelId", channelId ?: JSONObject.NULL)
@@ -63,6 +64,7 @@ internal data class NotificationSnapshot(
         )
         .put("extras", extras?.let { ExtrasJson().encode(it) } ?: JSONObject.NULL)
         .put("actions", actions?.let { JSONArray(it.map { action -> action?.toJson() }) } ?: JSONObject.NULL)
+        .put("remoteViews", remoteViews ?: JSONObject.NULL)
 }
 
 internal data class CapturedAction(
