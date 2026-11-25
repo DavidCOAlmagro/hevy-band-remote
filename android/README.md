@@ -1,5 +1,27 @@
-# android
+# Android
 
-Vacío a propósito: el proyecto Gradle se crea en su issue de M1. Módulos previstos en [arquitectura](../docs/architecture/ARCHITECTURE.md).
+El proyecto Gradle contiene tres módulos. Su papel se describe en la [arquitectura](../docs/architecture/ARCHITECTURE.md).
 
-El SDK de Xiaomi va en `android/band-link/libs/` y no se sube (ADR-0007).
+- `core` es un módulo Kotlin/JVM con una prueba mínima.
+- `hevy-source` es una biblioteca Android que depende de `core`.
+- `app` ensambla el APK y depende de los otros dos módulos.
+
+El esqueleto todavía carece de pantalla y de integraciones. El SDK de Xiaomi se incorporará en `band-link` según el ADR-0007.
+
+## Compilar y ejecutar las pruebas
+
+Usa JDK 17 o 21 y deja un JDK 17 disponible para el toolchain de Gradle. El SDK de Android debe tener la plataforma API 35 y Build Tools 35.0.0. Indica dónde está el SDK con `ANDROID_HOME` o con `sdk.dir` en `android/local.properties`.
+
+Desde `android/` en Linux o macOS:
+
+```sh
+./gradlew test assembleDebug
+```
+
+Desde `android/` en PowerShell:
+
+```powershell
+.\gradlew.bat test assembleDebug
+```
+
+El resultado está en `app/build/outputs/apk/debug/app-debug.apk`. Gradle usa la firma de depuración estándar. CI ejecuta el mismo comando con JDK 17 y comprueba los permisos del APK.
