@@ -9,6 +9,7 @@ import android.service.notification.StatusBarNotification
 class HevyNotificationListenerService : NotificationListenerService() {
     private val capture = NotificationCapture()
 
+    // Android delivers listener callbacks on the main thread on all supported SDKs.
     override fun onNotificationPosted(sbn: StatusBarNotification, rankingMap: RankingMap) {
         withHevyNotification(sbn.packageName) {
             capture.record(sbn.key, removed = false) { sbn.notification.toSnapshot(this) }
@@ -42,6 +43,7 @@ internal fun Notification.toSnapshot(context: Context): NotificationSnapshot {
                 CapturedAction(it.title, it.isAuthenticationRequired, it.actionIntent?.publicType())
             }
         },
+        remoteViews = captureRemoteViews(context),
     )
 }
 
