@@ -6,11 +6,9 @@
 </template>
 
 <script>
-import app from '@system.app'
-
 export default {
   exitApp() {
-    app.terminate()
+    this.$app.exit()
   }
 }
 </script>

@@ -26,8 +26,7 @@ test('the page leaves back to the system and offers a separate exit button', () 
   const page = readFileSync(new URL('pages/index/index.ux', source), 'utf8');
   assert.doesNotMatch(page, /\bonBackPress\b|\b(?:on|@)swipe\b/);
   assert.match(page, /<input\b[^>]*\btype="button"[^>]*\bvalue="Exit"[^>]*@click="exitApp"/);
-  assert.match(page, /import app from ['"]@system\.app['"]/);
-  assert.match(page, /exitApp\(\)\s*\{\s*app\.terminate\(\)/);
+  assert.match(page, /exitApp\(\)\s*\{\s*this\.\$app\.exit\(\)/);
 });
 
 test('local signing guard fails when no signing files are present', (t) => {

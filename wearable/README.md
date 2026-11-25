@@ -1,6 +1,6 @@
 # Quick app Vela
 
-La PoC #18 muestra «Hello, world!» en una página para la pantalla de 212×520 de la Xiaomi Smart Band 10. El texto y el botón «Exit», de 64 px de alto, se sitúan en la parte central de la cápsula. El gesto atrás conserva el comportamiento del sistema y el botón llama a `app.terminate()`, que Xiaomi documenta sin declaración en el manifest. [Gesto atrás](https://iot.mi.com/vela/quickapp/en/guide/framework/script/lifecycle.html) · [API de salida](https://iot.mi.com/vela/quickapp/en/features/basic/app.html)
+La PoC #18 muestra «Hello, world!» en una página para la pantalla de 212×520 de la Xiaomi Smart Band 10. El texto y el botón «Exit», de 64 px de alto, se sitúan en la parte central de la cápsula. El gesto atrás conserva el comportamiento del sistema y el botón llama al método global `this.$app.exit()`. [Gesto atrás](https://iot.mi.com/vela/quickapp/en/guide/framework/script/lifecycle.html) · [API de salida](https://iot.mi.com/vela/quickapp/en/guide/framework/script/global-data-method.html)
 
 ## Pruebas y compilación local
 
