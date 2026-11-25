@@ -1,0 +1,53 @@
+package io.github.davidcoalmagro.hevybandremote.hevysource
+
+import android.app.Notification
+import android.app.PendingIntent
+import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
+
+class HevyNotificationListenerService : NotificationListenerService() {
+    private val capture = NotificationCapture()
+
+    override fun onNotificationPosted(sbn: StatusBarNotification, rankingMap: RankingMap) {
+        withHevyNotification(sbn.packageName) {
+            capture.record(sbn.key, removed = false) { sbn.notification.toSnapshot() }
+        }
+    }
+
+    override fun onNotificationRemoved(sbn: StatusBarNotification, rankingMap: RankingMap, reason: Int) {
+        withHevyNotification(sbn.packageName) {
+            capture.record(sbn.key, removed = true) { sbn.notification.toSnapshot() }
+        }
+    }
+
+    override fun onListenerDisconnected() {
+        capture.resetActiveNotifications()
+    }
+}
+
+private fun Notification.toSnapshot(): NotificationSnapshot {
+    val payload = extras
+    return NotificationSnapshot(
+        channelId = channelId,
+        category = category,
+        flags = flags,
+        template = payload?.readExtra(Notification.EXTRA_TEMPLATE) as? String,
+        whenMillis = this.`when`,
+        showChronometer = payload?.readExtra(Notification.EXTRA_SHOW_CHRONOMETER) as? Boolean,
+        countDown = payload?.readExtra(Notification.EXTRA_CHRONOMETER_COUNT_DOWN) as? Boolean,
+        extras = payload,
+        actions = actions?.map { action ->
+            action?.let {
+                CapturedAction(it.title, it.isAuthenticationRequired, it.actionIntent?.publicType())
+            }
+        },
+    )
+}
+
+private fun PendingIntent.publicType(): String = when {
+    isActivity -> "activity"
+    isBroadcast -> "broadcast"
+    isForegroundService -> "foregroundService"
+    isService -> "service"
+    else -> "unknown"
+}
