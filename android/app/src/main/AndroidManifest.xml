@@ -1,3 +1,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:label="Hevy Remote" />
+    <application android:label="Hevy Remote">
+        <service
+            android:name="io.github.davidcoalmagro.hevybandremote.hevysource.HevyNotificationListenerService"
+            android:exported="false"
+            android:label="Hevy notification capture"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+    </application>
 </manifest>
