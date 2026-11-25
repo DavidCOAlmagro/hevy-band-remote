@@ -6,7 +6,11 @@
   "minPlatformVersion": 1000,
   "icon": "/common/logo.png",
   "deviceTypeList": ["watch"],
-  "features": [],
+  "features": [
+    { "name": "system.vibrator" },
+    { "name": "system.brightness" },
+    { "name": "system.storage" }
+  ],
   "config": {
     "logLevel": "warn",
     "designWidth": 212
