@@ -8,12 +8,17 @@ import { test } from 'node:test';
 
 const source = new URL('../src/', import.meta.url);
 
-test('manifest targets the 212 px watch screen with one page and no permissions', () => {
+test('manifest targets the 212 px watch screen with only local capabilities and no permissions', () => {
   const manifest = JSON.parse(readFileSync(new URL('manifest.json', source), 'utf8'));
   assert.equal(manifest.package, 'io.github.davidcoalmagro.hevybandremote');
   assert.equal(manifest.config.designWidth, 212);
   assert.deepEqual(manifest.deviceTypeList, ['watch']);
-  assert.deepEqual(manifest.features ?? [], []);
+  assert.deepEqual(manifest.features, [
+    { name: 'system.vibrator' },
+    { name: 'system.brightness' },
+    { name: 'system.storage' },
+  ]);
+  assert.equal(manifest.config.background, undefined);
   assert.deepEqual(manifest.permissions ?? [], []);
   assert.deepEqual(manifest.router, {
     entry: 'pages/index',

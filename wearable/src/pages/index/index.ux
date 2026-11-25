@@ -1,12 +1,189 @@
 <template>
   <div class="page">
-    <text class="greeting">Hello, world!</text>
-    <input class="exit" type="button" value="Exit" @click="exitApp" />
+    <text class="title">Band probe</text>
+    <text class="reading">Start: {{startTime}}</text>
+    <text class="reading">Elapsed: {{elapsed}} s</text>
+    <text class="reading">Ticks: {{ticks}}</text>
+    <input class="action" type="button" value="{{shortLabel}}" @click="vibrateShort" />
+    <input class="action" type="button" value="{{longLabel}}" @click="vibrateLong" />
+    <input class="action" type="button" value="{{screenLabel}}" @click="toggleScreen" />
+    <text class="reading">{{screenStatus}}</text>
+    <text class="reading">onShow: {{showTime}}</text>
+    <text class="reading">onHide: {{hideTime}}</text>
+    <text class="reading">onDestroy: {{destroyTime}}</text>
+    <text class="reading">{{storageStatus}}</text>
+    <input class="action exit" type="button" value="Exit" @click="exitApp" />
   </div>
 </template>
 
 <script>
+const START_KEY = 'probe-start'
+const HIDE_KEY = 'probe-hide'
+const DESTROY_KEY = 'probe-destroy'
+const NO_STAMP = '--:--:--'
+
+function clockTime(timestamp) {
+  const date = new Date(timestamp)
+  return [date.getHours(), date.getMinutes(), date.getSeconds()]
+    .map((part) => ('0' + part).slice(-2)).join(':')
+}
+
 export default {
+  private: {
+    startedAt: 0,
+    startTime: NO_STAMP,
+    elapsed: 0,
+    ticks: 0,
+    intervalId: null,
+    showTime: NO_STAMP,
+    hideTime: NO_STAMP,
+    destroyTime: NO_STAMP,
+    storageStatus: 'Local data: loading',
+    shortLabel: 'Vibrate short',
+    longLabel: 'Vibrate long',
+    screenLabel: 'Keep screen on',
+    screenStatus: 'Screen: untested',
+    keepRequested: false,
+    screenRequest: 0
+  },
+
+  onInit() {
+    const openedAt = Date.now()
+    this.loadStamp(START_KEY, (savedAt) => {
+      this.startedAt = savedAt || openedAt
+      this.startTime = clockTime(this.startedAt)
+      this.updateElapsed()
+      if (savedAt === 0) {
+        this.saveStamp(START_KEY, this.startedAt, () => {
+          if (this.storageStatus === 'Local data: loading') {
+            this.storageStatus = 'Start saved'
+          }
+        })
+      } else if (savedAt && this.storageStatus === 'Local data: loading') {
+        this.storageStatus = 'Start restored'
+      }
+    })
+    this.loadStamp(HIDE_KEY, (savedAt) => {
+      if (savedAt && this.hideTime === NO_STAMP) this.hideTime = clockTime(savedAt)
+    })
+    this.loadStamp(DESTROY_KEY, (savedAt) => {
+      if (savedAt) this.destroyTime = clockTime(savedAt)
+    })
+    // Keep the interval registered while hidden to measure what the runtime does.
+    this.intervalId = setInterval(() => {
+      this.ticks += 1
+      this.updateElapsed()
+    }, 1000)
+  },
+
+  onShow() {
+    this.showTime = clockTime(Date.now())
+    this.updateElapsed()
+  },
+
+  onHide() {
+    const now = Date.now()
+    this.hideTime = clockTime(now)
+    this.saveStamp(HIDE_KEY, now)
+  },
+
+  onDestroy() {
+    clearInterval(this.intervalId)
+    this.saveStamp(DESTROY_KEY, Date.now())
+    if (this.screenRequest > 0) this.requestScreen(false)
+  },
+
+  updateElapsed() {
+    if (this.startedAt) {
+      this.elapsed = Math.max(0, Math.floor((Date.now() - this.startedAt) / 1000))
+    }
+  },
+
+  loadStamp(key, apply) {
+    const fail = () => {
+      if (this.$valid) {
+        this.storageStatus = 'Local read failed'
+        apply(null)
+      }
+    }
+    try {
+      require('@system.storage').get({
+        key,
+        success: (value) => {
+          const timestamp = Number(value)
+          if (this.$valid) apply(Number.isFinite(timestamp) && timestamp > 0 ? timestamp : 0)
+        },
+        fail
+      })
+    } catch (error) {
+      fail()
+    }
+  },
+
+  saveStamp(key, timestamp, saved) {
+    const fail = () => {
+      if (this.$valid) this.storageStatus = 'Local save failed'
+    }
+    try {
+      require('@system.storage').set({
+        key,
+        value: String(timestamp),
+        success: () => {
+          if (this.$valid && saved) saved()
+        },
+        fail
+      })
+    } catch (error) {
+      fail()
+    }
+  },
+
+  vibrateShort() {
+    this.shortLabel = this.vibrate('short') ? 'Short: sent' : 'Short: failed'
+  },
+
+  vibrateLong() {
+    this.longLabel = this.vibrate('long') ? 'Long: sent' : 'Long: failed'
+  },
+
+  vibrate(mode) {
+    try {
+      require('@system.vibrator').vibrate({ mode })
+      return true
+    } catch (error) {
+      return false
+    }
+  },
+
+  toggleScreen() {
+    this.requestScreen(!this.keepRequested)
+  },
+
+  requestScreen(keepScreenOn) {
+    const request = ++this.screenRequest
+    this.keepRequested = keepScreenOn
+    this.screenLabel = keepScreenOn ? 'Allow sleep' : 'Keep screen on'
+    this.screenStatus = 'Screen: requested'
+    const fail = (data, code) => {
+      if (this.$valid && request === this.screenRequest) {
+        this.screenStatus = code === undefined ? 'Screen: failed' : 'Screen: error ' + code
+      }
+    }
+    try {
+      require('@system.brightness').setKeepScreenOn({
+        keepScreenOn,
+        success: () => {
+          if (this.$valid && request === this.screenRequest) {
+            this.screenStatus = keepScreenOn ? 'Keep on: accepted' : 'Sleep: accepted'
+          }
+        },
+        fail
+      })
+    } catch (error) {
+      fail()
+    }
+  },
+
   exitApp() {
     this.$app.exit()
   }
@@ -23,21 +200,35 @@ export default {
   align-items: center;
 }
 
-.greeting {
+.title {
   width: 168px;
-  font-size: 22px;
-  line-height: 32px;
+  height: 32px;
+  font-size: 23px;
   text-align: center;
   color: #ffffff;
 }
 
+.reading {
+  width: 176px;
+  height: 22px;
+  font-size: 16px;
+  text-align: center;
+  color: #d7e8ff;
+}
+
+.action {
+  width: 160px;
+  height: 48px;
+  margin-top: 4px;
+  margin-bottom: 4px;
+  border-radius: 24px;
+  background-color: #d7e8ff;
+  font-size: 18px;
+  color: #101820;
+}
+
 .exit {
   width: 136px;
-  height: 64px;
-  margin-top: 20px;
-  border-radius: 32px;
-  background-color: #d7e8ff;
-  font-size: 22px;
-  color: #101820;
+  background-color: #ffffff;
 }
 </style>

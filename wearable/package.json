@@ -3,7 +3,7 @@
   "version": "0.0.1",
   "private": true,
   "scripts": {
-    "test": "node --test test/hello.test.mjs",
+    "test": "node --test",
     "build": "node scripts/check-debug-signing.mjs && aiot build --enable-jsc"
   },
   "devDependencies": {

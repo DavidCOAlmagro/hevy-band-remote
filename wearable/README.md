@@ -1,6 +1,15 @@
 # Quick app Vela
 
-La PoC #18 muestra «Hello, world!» en una página para la pantalla de 212×520 de la Xiaomi Smart Band 10. El texto y el botón «Exit», de 64 px de alto, se sitúan en la parte central de la cápsula. El gesto atrás conserva el comportamiento del sistema y el botón llama al método global `this.$app.exit()`. [Gesto atrás](https://iot.mi.com/vela/quickapp/en/guide/framework/script/lifecycle.html) · [API de salida](https://iot.mi.com/vela/quickapp/en/guide/framework/script/global-data-method.html)
+La sonda #20 abre una sola página para la pantalla de 212×520 de la Xiaomi Smart Band 10. La variante «Hello, world!» de la PoC #18 se puede compilar desde la revisión de su PR. El gesto atrás usa el comportamiento de Vela y el botón «Exit» llama a `this.$app.exit()`. [Variante Hello World](https://github.com/DavidCOAlmagro/hevy-band-remote/pull/56) · [Gesto atrás](https://iot.mi.com/vela/quickapp/en/guide/framework/script/lifecycle.html) · [API de salida](https://iot.mi.com/vela/quickapp/en/guide/framework/script/global-data-method.html)
+
+## Lecturas de la sonda
+
+- **Vibrate short** y **Vibrate long** llaman a `vibrator.vibrate` con los dos modos documentados. «Sent» indica que la llamada terminó sin excepción. Anota si sentiste la vibración en cada modo. [Vibración](https://iot.mi.com/vela/quickapp/en/features/system/vibrator.html)
+- **Keep screen on** y **Allow sleep** activan y desactivan la solicitud. La línea de estado muestra si la API la aceptó, falló o sigue pendiente. Mide si la pantalla se apaga; el soporte en la Band 10 sigue por comprobar. Al salir, la sonda solicita desactivar el modo si llegó a probarse. [Pantalla](https://iot.mi.com/vela/quickapp/en/features/system/brightness.html)
+- **Start** muestra la hora local del primer inicio, guardada en el almacenamiento de la app. **Elapsed** se calcula a partir de ese instante y se actualiza al volver a la página. **Ticks** cuenta cuántas veces se ejecutó el temporizador de un segundo durante la vida de la página. Compara ambos antes y después de apagar la pantalla o salir un minuto. Al crear otra página, los ticks empiezan en cero. Si falla el almacenamiento, la pantalla muestra el error y el reloj sigue usando el inicio de esa apertura. [Almacenamiento local](https://iot.mi.com/vela/quickapp/en/features/data/storage.html) · [Segundo plano](https://iot.mi.com/vela/quickapp/en/guide/framework/other/background-running.html)
+- **onShow**, **onHide** y **onDestroy** muestran la hora local del último evento observado. Tras salir y volver a abrir, la sonda lee la última marca guardada de `onDestroy`. `--:--:--` indica que la sonda aún carece de una marca para ese evento. La escritura al destruir la página depende de que Vela complete el guardado. [Ciclo de vida](https://iot.mi.com/vela/quickapp/en/guide/framework/script/lifecycle.html)
+
+La prueba física #21 corresponde a la persona propietaria. Allí se comprueban el encaje y la lectura de la página, las dos vías de salida, las vibraciones, el temporizador y la pantalla.
 
 ## Pruebas y compilación local
 
@@ -13,8 +22,8 @@ npm run build
 python scripts/check-rpk.py
 ```
 
-`npm test` revisa el manifest, el código de salida y el fallo de la compilación local si faltan los archivos de firma. Antes de `npm run build`, coloca tu par de firma de depuración en `sign/debug/private.pem` y `sign/debug/certificate.pem`. El comando exige ambos archivos y rechaza el certificado de ejemplo del toolkit. La gestión del par de firma corresponde a la #19. Tanto `sign/` como el RPK generado en `dist/` quedan fuera de Git.
+`npm test` revisa el manifest, el código de salida y el fallo de la compilación local si faltan los archivos de firma. También ejecuta el script de la sonda con reloj, almacenamiento, vibrador y pantalla simulados.
+
+Antes de `npm run build`, coloca tu par de firma de depuración en `sign/debug/private.pem` y `sign/debug/certificate.pem`. El comando exige ambos archivos y rechaza el certificado de ejemplo del toolkit. La gestión del par de firma corresponde a la #19. Tanto `sign/` como el RPK generado en `dist/` quedan fuera de Git.
 
 La compilación usa `aiot-toolkit` 2.0.5 y `@aiot-toolkit/jsc` 1.0.10 con `--enable-jsc`. CI usa únicamente la firma pública de ejemplo, marca el RPK como **no instalable** y comprueba que el paquete contiene bytecode `.jsc` y cero archivos `.js`. El RPK se conserva solo durante el job. [Parámetros de compilación de Xiaomi](https://iot.mi.com/vela/quickapp/en/guide/start/toolkit-params.html)
-
-La comprobación del encaje visual, el gesto atrás y el botón «Exit» en una pulsera corresponde a la prueba física #21.
