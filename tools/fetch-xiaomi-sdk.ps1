@@ -44,7 +44,7 @@ try {
     }
 
     New-Item -ItemType Directory -Path (Split-Path -Parent $destination) -Force | Out-Null
-    Copy-Item -LiteralPath $extractedAarPath -Destination $destination
+    [IO.File]::Copy($extractedAarPath, $destination, $false)
     Write-Output 'Official Xiaomi SDK downloaded and verified.'
 }
 finally {

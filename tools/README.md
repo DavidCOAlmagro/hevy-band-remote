@@ -7,6 +7,6 @@
 | `check_repo.py` | Sin claves, binarios ni permisos de red; enlaces locales correctos |
 | `check_protocol.py` | Ejemplos contra el esquema (`pip install jsonschema`) |
 
-En Windows PowerShell 5.1, ejecuta `powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/fetch-xiaomi-sdk.ps1` desde cualquier carpeta. El AAR se descarga y extrae en una carpeta temporal, se contrasta con el hash aprobado en ADR-0007 y después se instala en `android/band-link/libs/xms-wearable-lib_1.4_release.aar`. Si ya hay uno con ese hash, termina sin cambios; si hay uno distinto, falla y lo conserva.
+Desde la raíz del repositorio, ejecuta `powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/fetch-xiaomi-sdk.ps1`. El script descarga el [ejemplo oficial de interconnect](https://iot.mi.com/vela/quickapp/zh/features/network/interconnect.html) en una carpeta temporal y extrae el AAR. Comprueba el SHA-256 del [ADR-0007](../docs/adr/0007-sdk-xiaomi.md) antes de copiarlo a `android/band-link/libs/xms-wearable-lib_1.4_release.aar`. Si ya hay un AAR con ese hash, termina sin cambios. Si hay uno distinto, falla y lo conserva.
 
 Para probar el flujo sin descargar el SDK propietario, ejecuta `powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/test-fetch-xiaomi-sdk.ps1`.

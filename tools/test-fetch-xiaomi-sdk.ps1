@@ -46,7 +46,8 @@ try {
     Assert-True ($originalScript.Contains($downloadStatement)) 'Downloader source no longer has the expected download statement.'
 
     $testScript = Join-Path $toolsPath 'fetch-xiaomi-sdk.ps1'
-    $successScript = $originalScript.Replace($downloadStatement, "Copy-Item -LiteralPath '$fixtureArchive' -Destination `$archivePath")
+    $fixtureDownload = "Copy-Item -LiteralPath '$fixtureArchive' -Destination `$archivePath"
+    $successScript = $originalScript.Replace($downloadStatement, $fixtureDownload)
     $successScript = [regex]::Replace($successScript, "(?m)\`$expectedSha256\s*=\s*'[^']+'", "`$expectedSha256 = '$expectedHash'")
     [IO.File]::WriteAllText($testScript, $successScript)
 
@@ -74,9 +75,18 @@ try {
     Assert-True ($conflictExit -ne 0) 'Different pre-existing AAR was unexpectedly accepted.'
     Assert-True ([Convert]::ToBase64String([IO.File]::ReadAllBytes($destination)) -eq [Convert]::ToBase64String($existingBytes)) 'Different pre-existing AAR was modified.'
 
+    Remove-Item -LiteralPath $destination -Force
+    $createConflict = "[IO.File]::WriteAllBytes(`$destination, [Convert]::FromBase64String('$([Convert]::ToBase64String($existingBytes))'))"
+    $conflictDuringDownload = $successScript.Replace($fixtureDownload, "$fixtureDownload`n$createConflict")
+    [IO.File]::WriteAllText($testScript, $conflictDuringDownload)
+    $lateConflictExit = Invoke-Downloader $testScript
+    Assert-True ($lateConflictExit -ne 0) 'A different AAR created during the download was unexpectedly accepted.'
+    Assert-True ([Convert]::ToBase64String([IO.File]::ReadAllBytes($destination)) -eq [Convert]::ToBase64String($existingBytes)) 'The AAR created during the download was modified.'
+
     Write-Output 'PASS: valid hash installs and reuses the verified AAR.'
     Write-Output 'PASS: invalid hash fails without an AAR in the destination.'
     Write-Output 'PASS: a different existing AAR is preserved and causes failure.'
+    Write-Output 'PASS: a different AAR created during the download is preserved and causes failure.'
 }
 finally {
     if (Test-Path -LiteralPath $testRoot) { Remove-Item -LiteralPath $testRoot -Recurse -Force }
