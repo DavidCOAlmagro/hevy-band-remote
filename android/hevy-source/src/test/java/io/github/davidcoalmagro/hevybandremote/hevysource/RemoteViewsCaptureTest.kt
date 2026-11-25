@@ -42,7 +42,7 @@ class RemoteViewsCaptureTest {
             "headsUpContentView" to "Heads up",
         )) {
             val children = variants.getJSONObject(field).getJSONObject("root").getJSONArray("children")
-            val primary = children.getJSONObject(0)
+            val primary = children.getJSONObject(1)
             assertEquals(TextView::class.java.name, primary.getString("class"))
             assertEquals("text1", primary.getString("idName"))
             assertEquals(title, primary.getString("text"))
@@ -51,9 +51,10 @@ class RemoteViewsCaptureTest {
             assertFalse(primary.getBoolean("clickable"))
             assertFalse(primary.getBoolean("isChronometer"))
 
-            val secondary = children.getJSONObject(1)
-            assertEquals("Synthetic detail", secondary.getString("text"))
-            assertEquals(View.INVISIBLE, secondary.getInt("visibility"))
+            val icon = children.getJSONObject(0)
+            assertEquals("icon", icon.getString("idName"))
+            assertTrue(icon.isNull("text"))
+            assertEquals(View.INVISIBLE, icon.getInt("visibility"))
         }
     }
 
@@ -72,8 +73,8 @@ class RemoteViewsCaptureTest {
         assertEquals("inflationFailed", failure.getString("reason"))
         assertTrue(failure.getString("exceptionType").isNotBlank())
         assertEquals(2, failure.length())
-        assertEquals("Before", firstChild(variants, "contentView").getString("text"))
-        assertEquals("After", firstChild(variants, "headsUpContentView").getString("text"))
+        assertEquals("Before", textChild(variants, "contentView").getString("text"))
+        assertEquals("After", textChild(variants, "headsUpContentView").getString("text"))
         assertEquals(Notification.FLAG_ONGOING_EVENT, event.getInt("flags"))
         assertEquals("published", event.getString("event"))
     }
@@ -81,7 +82,7 @@ class RemoteViewsCaptureTest {
     @Test
     fun recordsAReadFailureWithoutLosingSiblingViewsOrExposingItsMessage() {
         val notification = Notification().apply {
-            contentView = object : RemoteViews(context.packageName, android.R.layout.simple_list_item_2) {
+            contentView = object : RemoteViews(context.packageName, android.R.layout.activity_list_item) {
                 override fun apply(context: Context, parent: ViewGroup): View {
                     assertEquals(Looper.getMainLooper(), Looper.myLooper())
                     return FrameLayout(context).apply {
@@ -115,11 +116,10 @@ class RemoteViewsCaptureTest {
     }
 
     private fun textViews(title: String): RemoteViews =
-        RemoteViews(context.packageName, android.R.layout.simple_list_item_2).apply {
+        RemoteViews(context.packageName, android.R.layout.activity_list_item).apply {
             setTextViewText(android.R.id.text1, title)
-            setTextViewText(android.R.id.text2, "Synthetic detail")
             setContentDescription(android.R.id.text1, "Synthetic description")
-            setViewVisibility(android.R.id.text2, View.INVISIBLE)
+            setViewVisibility(android.R.id.icon, View.INVISIBLE)
         }
 
     private fun captureEvent(notification: Notification): JSONObject {
@@ -128,6 +128,6 @@ class RemoteViewsCaptureTest {
         return JSONArray(capture.snapshotJson()).getJSONObject(0)
     }
 
-    private fun firstChild(variants: JSONObject, field: String): JSONObject =
-        variants.getJSONObject(field).getJSONObject("root").getJSONArray("children").getJSONObject(0)
+    private fun textChild(variants: JSONObject, field: String): JSONObject =
+        variants.getJSONObject(field).getJSONObject("root").getJSONArray("children").getJSONObject(1)
 }
