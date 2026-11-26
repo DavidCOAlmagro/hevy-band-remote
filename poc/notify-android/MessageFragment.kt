@@ -45,8 +45,8 @@ class MessageFragment : Fragment() {
                     if (node == null) {
                         retry("Connect one band in Notify and retry")
                     } else {
-                        val listener = OnMessageReceivedListener { sender, bytes ->
-                            if (sender == node.id) update {
+                        val listener = OnMessageReceivedListener { _, bytes ->
+                            update {
                                 attempt.received(bytes.toString(Charsets.UTF_8))
                                 status.text = attempt.display()
                             }

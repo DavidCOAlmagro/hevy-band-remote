@@ -14,6 +14,7 @@ public final class EchoAttemptTest {
         require(attempt.display().endsWith("Reply: Waiting"));
         String second = attempt.start();
         attempt.received("ACK " + first);
+        require(attempt.display().contains("Received callbacks: 1"));
         attempt.sent(first, false);
         require(attempt.display().endsWith("Delivery: Sending\nReply: Waiting"));
         attempt.received("ACK " + second);

@@ -4,12 +4,14 @@ import java.util.UUID;
 
 final class EchoAttempt {
     private String token;
+    private int callbacks;
     private String delivery = "Ready";
     private String reply = "Waiting";
 
     String start() {
         token = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
         delivery = "Sending";
+        callbacks = 0;
         reply = "Waiting";
         return token;
     }
@@ -19,11 +21,12 @@ final class EchoAttempt {
     }
 
     void received(String text) {
+        callbacks++;
         if (token != null && text.equals("ACK " + token)) reply = text;
     }
 
     String display() {
         return "Message: " + (token == null ? "" : token) +
-            "\nDelivery: " + delivery + "\nReply: " + reply;
+            "\nReceived callbacks: " + callbacks + "\nDelivery: " + delivery + "\nReply: " + reply;
     }
 }
