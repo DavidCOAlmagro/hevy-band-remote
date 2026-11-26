@@ -1,6 +1,9 @@
 package com.xiaomi.xms.wearable.demo.ui.message
 
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -12,18 +15,29 @@ import com.xiaomi.xms.wearable.Wearable
 import com.xiaomi.xms.wearable.message.OnMessageReceivedListener
 
 class MessageFragment : Fragment() {
+    private val handler = Handler(Looper.getMainLooper())
     private var removeListener: (() -> Unit)? = null
+    private var activeBenchmark: EchoBenchmark? = null
 
     override fun onCreateView(inflater: LayoutInflater, parent: ViewGroup?, state: Bundle?): View {
         val context = requireContext()
         val panel = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         val status = TextView(context)
+        val benchmarkStatus = TextView(context).apply { text = "50 round-trip tests: Ready" }
         val action = Button(context).apply { text = "Connect" }
+        val benchmarkAction = Button(context).apply {
+            text = "Run 50 tests"
+            isEnabled = false
+        }
         panel.addView(action)
         panel.addView(status)
+        panel.addView(benchmarkAction)
+        panel.addView(benchmarkStatus)
+
         val nodes = Wearable.getNodeApi(context.applicationContext)
         val messages = Wearable.getMessageApi(context.applicationContext)
         val attempt = EchoAttempt()
+        var measurement: EchoBenchmark? = null
 
         fun update(block: () -> Unit) {
             panel.post { if (view === panel) block() }
@@ -45,6 +59,38 @@ class MessageFragment : Fragment() {
                     if (node == null) {
                         retry("Connect one band in Notify and retry")
                     } else {
+                        val connection = object : EchoBenchmark.Connection {
+                            override fun send(token: String, callback: EchoBenchmark.SendCallback) {
+                                messages.sendMessage(node.id, token.toByteArray(Charsets.UTF_8))
+                                    .addOnSuccessListener { handler.post { callback.complete(true) } }
+                                    .addOnFailureListener { handler.post { callback.complete(false) } }
+                            }
+                        }
+                        val clock = object : EchoBenchmark.Clock {
+                            override fun nowMillis(): Long = SystemClock.elapsedRealtime()
+                        }
+                        val scheduler = object : EchoBenchmark.Scheduler {
+                            override fun after(delayMillis: Long, task: Runnable): EchoBenchmark.Cancellable {
+                                val timeout = Runnable { task.run() }
+                                handler.postDelayed(timeout, delayMillis)
+                                return object : EchoBenchmark.Cancellable {
+                                    override fun cancel() {
+                                        handler.removeCallbacks(timeout)
+                                    }
+                                }
+                            }
+                        }
+                        val benchmark = EchoBenchmark(connection, clock, scheduler,
+                            { snapshot ->
+                                update {
+                                    benchmarkStatus.text = "50 round-trip tests\n${snapshot.display()}"
+                                    benchmarkAction.isEnabled = !snapshot.running
+                                    action.isEnabled = !snapshot.running
+                                }
+                            })
+                        measurement = benchmark
+                        activeBenchmark = benchmark
+
                         val listener = OnMessageReceivedListener { _, bytes ->
                             update {
                                 val payload = bytes.toString(Charsets.UTF_8)
@@ -56,6 +102,7 @@ class MessageFragment : Fragment() {
                                     }
                                 } else payload
                                 attempt.received(reply)
+                                measurement?.received(reply)
                                 status.text = attempt.display()
                             }
                         }
@@ -67,6 +114,7 @@ class MessageFragment : Fragment() {
                                 status.text = attempt.display()
                                 action.text = "Send test"
                                 action.isEnabled = true
+                                benchmarkAction.isEnabled = true
                                 action.setOnClickListener {
                                     val token = attempt.start()
                                     status.text = attempt.display()
@@ -76,6 +124,9 @@ class MessageFragment : Fragment() {
                                         }.addOnFailureListener {
                                             update { attempt.sent(token, false); status.text = attempt.display() }
                                         }
+                                }
+                                benchmarkAction.setOnClickListener {
+                                    measurement?.start()
                                 }
                             }
                         }
@@ -87,8 +138,11 @@ class MessageFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        activeBenchmark?.cancel()
+        activeBenchmark = null
         removeListener?.invoke()
         removeListener = null
+        handler.removeCallbacksAndMessages(null)
         super.onDestroyView()
     }
 }
