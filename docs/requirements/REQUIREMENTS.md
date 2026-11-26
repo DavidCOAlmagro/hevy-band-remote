@@ -1,7 +1,7 @@
 # Requisitos
 
 Estados: **Confirmado** (probado en nuestros dispositivos), **Pendiente** (viable sobre el papel), **Bloqueado** (sin mecanismo conocido), **Inviable**.
-En [G0](../research/FEASIBILITY.md) se observaron la notificación de Hevy y el reproductor habitual en el equipo del proyecto. Los criterios de aceptación de la integración siguen pendientes de sus PoC. Las cifras son objetivos que se revisan en G1 y G2.
+En [G0](../research/FEASIBILITY.md) se observaron la notificación de Hevy y el reproductor habitual en el equipo del proyecto. En [G1](../adr/0001-integracion-hevy.md) se aceptó con límites la vía de la notificación. La [PoC 2 física](https://github.com/DavidCOAlmagro/hevy-band-remote/issues/15) comprobó las cuatro acciones desde Android. Los criterios completos de integración siguen pendientes. Las cifras son objetivos que se revisan en G1 y G2.
 
 ## Funcionales
 
@@ -12,11 +12,11 @@ En [G0](../research/FEASIBILITY.md) se observaron la notificación de Hevy y el 
 | RF-003 | Serie actual | Pendiente | PoC 1. Índices de serie actual y siguiente legibles. Falta la serie de 10 cambios | Coincide en 10 de 10 cambios |
 | RF-004 | Peso y reps previstos | Pendiente | PoC 1. Peso × reps, solo reps y duración legibles. Falta verificar la presentación y «—» | Coincide, o muestra "—" si Hevy no lo da |
 | RF-005 | Descanso restante | Pendiente | PoC 1, sonda. Cuenta atrás legible en la sección visible. Falta medir el error en la pulsera | Error ≤ 2 s con la app de la pulsera abierta |
-| RF-006 | Completar serie | Pendiente | PoC 2, 4. Broadcast de completar identificado. Falta probar el efecto | 20 de 20 pulsaciones válidas completan exactamente una serie |
+| RF-006 | Completar serie | Pendiente | PoC 2. Completar pasó desbloqueado y con bloqueo breve. Pendientes las 20 pulsaciones desde la pulsera | 20 de 20 pulsaciones válidas completan exactamente una serie |
 | RF-007 | Actualizar al cambiar | Pendiente | PoC 1, 4. Cambios en ejercicio, fase y contador. Falta medir latencia con conexión | ≤ 2 s en el 95 % con conexión |
-| RF-008 | Saltar descanso | Pendiente | PoC 2, 4. Broadcast de omitir identificado. Falta probar el efecto | 10 de 10 |
-| RF-009 | Más o menos descanso | Pendiente | PoC 2, 4. Dos broadcasts de ±15 s identificados. Falta probar ambos efectos | 10 de 10 en los pasos de Hevy; si no existe, sin botón |
-| RF-010 | Móvil bloqueado | Pendiente | PoC 2, 4 | RF-002 a RF-008 durante 60 min bloqueado |
+| RF-008 | Saltar descanso | Pendiente | PoC 2. Omitir pasó desbloqueado y con bloqueo breve. Pendientes las 10 pulsaciones desde la pulsera | 10 de 10 |
+| RF-009 | Más o menos descanso | Pendiente | PoC 2. Ambos ajustes pasaron desbloqueado y con bloqueo breve. El primer +15 s bloqueado se descartó antes del envío y la repetición pasó. Pendiente la serie de 10 desde la pulsera | 10 de 10 en los pasos de Hevy; si no existe, sin botón |
+| RF-010 | Móvil bloqueado | Pendiente | PoC 2. Envío tras confirmar y bloquear durante una espera de 10 s. Quedan sin probar el bloqueo de 10 min y la sesión de 60 min | RF-002 a RF-008 durante 60 min bloqueado |
 | RF-011 | Estado de conexión | Pendiente | PoC 4 | Refleja la desconexión en ≤ 35 s con la app abierta |
 | RF-012 | Reconectar solo | Pendiente | PoC 4 | ≤ 30 s tras recuperar Bluetooth, 5 de 5 |
 | RF-013 | Evitar doble serie | Pendiente | Protocolo | 0 dobles en 50 dobles toques y 50 duplicados simulados |
