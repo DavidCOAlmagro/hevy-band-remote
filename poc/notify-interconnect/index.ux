@@ -16,6 +16,7 @@ export default {
     received: '',
     status: 'Waiting (object)',
     generation: 0,
+    measurement: false,
     sending: false
   },
 
@@ -28,6 +29,8 @@ export default {
       const valid = typeof text === 'string' && /^[A-Za-z0-9_-]{1,12}$/.test(text)
       this.received = valid ? text : ''
       this.status = valid ? 'Received' : 'Use 1-12 letters or digits'
+      this.measurement = valid && /^P[0-9a-f]{8}(?:0[1-9]|[1-4][0-9]|50)$/.test(text)
+      if (this.measurement) this.sendAck()
     }
   },
 
@@ -39,12 +42,16 @@ export default {
   },
 
   reply() {
+    if (!this.measurement) this.sendAck()
+  },
+
+  sendAck() {
     if (!this.received || this.sending) return
-    const generation = this.generation
+    const generation = ++this.generation
     this.sending = true
     this.status = 'Sending'
     const finish = status => {
-      if (generation === this.generation) {
+      if (this.sending && generation === this.generation) {
         this.sending = false
         this.status = status
       }
