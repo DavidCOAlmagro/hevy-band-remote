@@ -1,0 +1,7 @@
+{
+  "event": "removed",
+  "channelId": "timer_alarm_channel_id",
+  "category": null,
+  "actions": null,
+  "remoteViews": {"contentView": null, "bigContentView": null, "headsUpContentView": null}
+}

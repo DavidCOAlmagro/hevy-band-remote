@@ -1,0 +1,79 @@
+{
+  "event": "changed",
+  "channelId": "FOREGROUND_SERVICE_NOTIFICATION_CHANNEL_ID",
+  "category": "workout",
+  "actions": [
+    {"title": "Abrir aplicación", "isAuthenticationRequired": false, "pendingIntentType": "activity"}
+  ],
+  "remoteViews": {
+    "contentView": {
+      "root": {
+        "class": "android.widget.LinearLayout",
+        "idName": null,
+        "visibility": 0,
+        "children": [
+          {
+            "class": "android.widget.LinearLayout",
+            "idName": null,
+            "visibility": 0,
+            "children": [
+              {
+                "class": "android.widget.LinearLayout",
+                "idName": "ongoing_notification_collapsed_static_section",
+                "visibility": 0,
+                "children": [
+                  {"class": "android.widget.TextView", "idName": "ongoing_notification_collapsed_exercise_title", "text": "Ejercicio ficticio D", "visibility": 0},
+                  {"class": "android.widget.TextView", "idName": "ongoing_notification_collapsed_set_info_text", "text": "Serie 2/7 - No hay valores", "visibility": 0}
+                ]
+              },
+              {
+                "class": "android.widget.LinearLayout",
+                "idName": "ongoing_notification_collapsed_timer_section",
+                "visibility": 8,
+                "children": [
+                  {"class": "android.widget.TextView", "idName": "ongoing_notification_collapsed_rest_timer_text", "text": "", "visibility": 0}
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "truncated": false
+    },
+    "bigContentView": {
+      "root": {
+        "class": "android.widget.LinearLayout",
+        "idName": null,
+        "visibility": 0,
+        "children": [
+          {
+            "class": "android.widget.LinearLayout",
+            "idName": null,
+            "visibility": 0,
+            "children": [
+              {
+                "class": "android.widget.LinearLayout",
+                "idName": null,
+                "visibility": 0,
+                "children": [
+                  {"class": "android.widget.TextView", "idName": "ongoing_notification_expanded_exercise_title", "text": "Ejercicio ficticio D", "visibility": 0},
+                  {"class": "android.widget.TextView", "idName": "ongoing_notification_expanded_set_info_text", "text": "Serie 2/7 - No hay valores", "visibility": 0}
+                ]
+              }
+            ]
+          },
+          {
+            "class": "android.widget.LinearLayout",
+            "idName": "ongoing_notification_expanded_timer_section",
+            "visibility": 8,
+            "children": [
+              {"class": "android.widget.TextView", "idName": "ongoing_notification_expanded_rest_timer_text", "text": "", "visibility": 0}
+            ]
+          }
+        ]
+      },
+      "truncated": false
+    },
+    "headsUpContentView": null
+  }
+}

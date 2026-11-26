@@ -1,0 +1,7 @@
+{
+  "event": "published",
+  "channelId": "FOREGROUND_SERVICE_NOTIFICATION_CHANNEL_ID",
+  "category": "workout",
+  "actions": null,
+  "remoteViews": {"contentView": null, "bigContentView": null, "headsUpContentView": null}
+}
