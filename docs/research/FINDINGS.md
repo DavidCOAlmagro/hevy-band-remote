@@ -26,7 +26,7 @@ parches del APK de Hevy quedan descartados por las restricciones del proyecto.
 | `NotificationListenerService` recibe notificaciones de otras apps tras permiso manual; admite `requestRebind` | [V] [docs][nls] | Vía principal. Filtrar por paquete antes de leer nada |
 | Se ignora en perfil de trabajo | [V] [docs][nls] | Hevy debe estar en el perfil personal |
 | `Notification.Action` expone `actionIntent` e `isAuthenticationRequired()` | [V] [docs][act] | Lo segundo dice si hay que desbloquear. Clave en la PoC 2 |
-| `RemoteViews.apply()` es API pública para inflar vistas | [V] la API; [H] que sirva con Hevy | Si el texto no está en `extras`, inflar y recorrer el árbol. Pulsar con `performClick()` es [H] |
+| `RemoteViews.apply()` es API pública para inflar vistas | [V] la API; [D] extracción en la PoC 1 | Si el texto no está en `extras`, inflar y recorrer el árbol. Pulsar con `performClick()` es [H] |
 | Los *Live Updates* promocionados no admiten `customContentView` | [V] [docs][live] | Si Hevy los usa, los campos deberían estar en la notificación estándar |
 | Android 15 censura códigos OTP a listeners no fiables | [V] [docs][a15] | No debería afectar a Hevy |
 | Apps de fuera de la tienda pueden necesitar "Permitir ajustes restringidos" | [V] [ayuda][rs] | Paso condicional en USER_SETUP |
@@ -102,11 +102,11 @@ Notificación real en **modo serie** (Hevy 3.2.8 en español, leída con `dumpsy
 
 | Campo | Valor | Consecuencia |
 | --- | --- | --- |
-| Canal | `FOREGROUND_SERVICE_NOTIFICATION_CHANNEL_ID` | Sirve para reconocerla; el de `timer_alarm_channel_id` no se ha visto |
+| Canal | `FOREGROUND_SERVICE_NOTIFICATION_CHANNEL_ID` | Sirve para reconocerla; la PoC 1 también vio avisos independientes en `timer_alarm_channel_id` |
 | Estilo | `DecoratedCustomViewStyle` con `contentView` y `bigContentView` | **Se descarta la idea de Live Update con campos estándar** |
-| `title`, `text` | `null` | En #12 se probará si el inspector puede leer el ejercicio, la serie, el peso y las reps en las vistas propias |
+| `title`, `text` | `null` | El inspector leyó estos campos en las vistas propias (mapa de la PoC 1) |
 | `actions` | Una: "Completar serie", `PendingIntent` de tipo **broadcast** | El envío desde otra app se comprueba en #15. El texto está traducido |
-| Cronómetro | `showChronometer=false`, `when` no cambia en 100 s | En #12 se buscará la cuenta atrás en las vistas propias |
+| Cronómetro | `showChronometer=false`, `when` no cambia en 100 s | La PoC 1 localizó el contador en la sección de descanso visible |
 | `category` | `workout` | Segunda señal para reconocerla |
 | `flags` | en curso, no borrable, servicio en primer plano, `LOCAL_ONLY` | `LOCAL_ONLY` pide no reenviarla a otros dispositivos: no contar con que Mi Fitness la pase |
 
@@ -120,9 +120,9 @@ En **modo descanso** (observado durante algo más de un minuto) es la misma noti
 
 - [D] Todas son `PendingIntent` de tipo broadcast. Son candidatas para RF-006, RF-008 y RF-009. La ejecución desde otra app se prueba en #15.
 - [D] **La posición 0 cambia de significado** entre fases. Ejecutar "la acción 0" con un estado viejo haría otra cosa: hay que comprobar la fase justo antes (RNF-014).
-- [H] La fase se puede distinguir por el número de acciones (1 o 3), sin depender del idioma. Falta ver otros tipos de ejercicio y el final del entrenamiento.
+- [D] La PoC 1 encontró tres títulos distintos en configuraciones de una sola acción. Distinguir las fases requiere contrastar las acciones y la visibilidad de las vistas.
 - [D] No hay cronómetro ni progreso estándar; en varias lecturas aparecía a la vez una segunda copia de la notificación. [H] Hevy la publica de nuevo muy a menudo para mover la cuenta atrás: el listener debe ignorar repeticiones y `rev` no puede subir por cada publicación.
-- [D] En serie se observaron ejercicio, serie, peso y repeticiones. En descanso se vieron el ejercicio y su imagen, la siguiente serie, el peso, las repeticiones y la cuenta atrás con barra y tres botones, también con el móvil bloqueado. Completar y omitir funcionaron al pulsar a mano sin desbloquear. La extracción programática de las vistas y la ejecución de acciones por otra app siguen pendientes de #12 y #15. [Observación manual en #2](https://github.com/DavidCOAlmagro/hevy-band-remote/issues/2).
+- [D] En serie se observaron ejercicio, serie, peso y repeticiones. En descanso se vieron el ejercicio y su imagen, la siguiente serie, el peso, las repeticiones y la cuenta atrás con barra y tres botones, también con el móvil bloqueado. Completar y omitir funcionaron al pulsar a mano sin desbloquear. El inspector ya leyó ambos árboles en #12. El [mapa de campos y acciones](HEVY_FIELD_MAP.md) detalla los casos reconocibles, los contadores ocultos y los límites. La ejecución desde otra app sigue pendiente de #15. [Observación manual en #2](https://github.com/DavidCOAlmagro/hevy-band-remote/issues/2).
 - Lección: un filtro mal hecho sacó la cabecera de una notificación ajena (sin contenido del mensaje y sin guardarla). `dumpsys notification` solo se usa cortando dentro del bloque de `com.hevy`.
 - [D] Pulsera (foto de su pantalla "Acerca de"): Xiaomi Smart Band 10, modelo **M2459B1**, HyperOS, versión del SO **3.2.7**. Es la Band 10 normal, no la Pro.
 - La caja identifica el modelo M2459B1 sin NFC. Su marcado sugiere distribución internacional. El mercado exacto sigue sin confirmar. El propietario también confirmó que Hevy está en el perfil personal. [Evidencia en #1](https://github.com/DavidCOAlmagro/hevy-band-remote/issues/1).

@@ -5,31 +5,31 @@ En [G0](../research/FEASIBILITY.md) se observaron la notificación de Hevy y el 
 
 ## Funcionales
 
-| ID | Requisito | Estado | Depende de | Criterio de aceptación |
+| ID | Requisito | Estado | Dependencia y evidencia | Criterio de aceptación |
 | --- | --- | --- | --- | --- |
-| RF-001 | Detectar entrenamiento activo | Pendiente | PoC 1 | ≤ 3 s al empezar y ≤ 5 s al acabar, 5 de 5 veces |
-| RF-002 | Ejercicio actual | Pendiente | PoC 1 | Coincide con Hevy en 10 de 10 cambios |
-| RF-003 | Serie actual | Pendiente | PoC 1 | Coincide en 10 de 10 cambios |
-| RF-004 | Peso y reps previstos | Pendiente | PoC 1 | Coincide, o muestra "—" si Hevy no lo da |
-| RF-005 | Descanso restante | Pendiente | PoC 1, sonda | Error ≤ 2 s con la app de la pulsera abierta |
-| RF-006 | Completar serie | Pendiente | PoC 2, 4 | 20 de 20 pulsaciones válidas completan exactamente una serie |
-| RF-007 | Actualizar al cambiar | Pendiente | PoC 1, 4 | ≤ 2 s en el 95 % con conexión |
-| RF-008 | Saltar descanso | Pendiente | PoC 2, 4 | 10 de 10 |
-| RF-009 | Más o menos descanso | Pendiente | PoC 2, 4 | 10 de 10 en los pasos de Hevy; si no existe, sin botón |
+| RF-001 | Detectar entrenamiento activo | Pendiente | PoC 1. Señal observada. Falta medir inicio y retirada del aviso de entrenamiento | ≤ 3 s al empezar y ≤ 5 s al acabar, 5 de 5 veces |
+| RF-002 | Ejercicio actual | Pendiente | PoC 1. Dos títulos en el segundo tramo. Falta la serie de 10 cambios | Coincide con Hevy en 10 de 10 cambios |
+| RF-003 | Serie actual | Pendiente | PoC 1. Índices de serie actual y siguiente legibles. Falta la serie de 10 cambios | Coincide en 10 de 10 cambios |
+| RF-004 | Peso y reps previstos | Pendiente | PoC 1. Peso × reps, solo reps y duración legibles. Falta verificar la presentación y «—» | Coincide, o muestra "—" si Hevy no lo da |
+| RF-005 | Descanso restante | Pendiente | PoC 1, sonda. Cuenta atrás legible en la sección visible. Falta medir el error en la pulsera | Error ≤ 2 s con la app de la pulsera abierta |
+| RF-006 | Completar serie | Pendiente | PoC 2, 4. Broadcast de completar identificado. Falta probar el efecto | 20 de 20 pulsaciones válidas completan exactamente una serie |
+| RF-007 | Actualizar al cambiar | Pendiente | PoC 1, 4. Cambios en ejercicio, fase y contador. Falta medir latencia con conexión | ≤ 2 s en el 95 % con conexión |
+| RF-008 | Saltar descanso | Pendiente | PoC 2, 4. Broadcast de omitir identificado. Falta probar el efecto | 10 de 10 |
+| RF-009 | Más o menos descanso | Pendiente | PoC 2, 4. Dos broadcasts de ±15 s identificados. Falta probar ambos efectos | 10 de 10 en los pasos de Hevy; si no existe, sin botón |
 | RF-010 | Móvil bloqueado | Pendiente | PoC 2, 4 | RF-002 a RF-008 durante 60 min bloqueado |
 | RF-011 | Estado de conexión | Pendiente | PoC 4 | Refleja la desconexión en ≤ 35 s con la app abierta |
 | RF-012 | Reconectar solo | Pendiente | PoC 4 | ≤ 30 s tras recuperar Bluetooth, 5 de 5 |
 | RF-013 | Evitar doble serie | Pendiente | Protocolo | 0 dobles en 50 dobles toques y 50 duplicados simulados |
 | RF-014 | Confirmación | Pendiente | Protocolo | "Hecho" solo si Hevy cambió; si no, "sin confirmar" |
 | RF-015 | Vibrar al acabar descanso | Pendiente | Sonda | Vibra ≤ 3 s después del fin |
-| RF-016 | Editar peso y reps | Bloqueado | — | Hevy indica que se hace en la app |
-| RF-017 | Ejercicios restantes | Bloqueado | PoC 1 | Solo está documentado el siguiente |
-| RF-018 | Progreso general | Bloqueado | PoC 1 | Solo está documentada la duración |
+| RF-016 | Editar peso y reps | Inviable | PoC 1. Ninguna acción de edición en la notificación observada | Hevy indica que se hace en la app |
+| RF-017 | Ejercicios restantes | Inviable | PoC 1. La siguiente serie es visible. Falta el total de ejercicios restantes | Solo está documentado el siguiente |
+| RF-018 | Progreso general | Inviable | PoC 1. Solo hay progreso local de serie o descanso | Solo está documentada la duración |
 | RF-019 | Personalizar interfaz | Pendiente | MVP | Al menos tamaño de texto y color |
 | RF-020 | Otros Xiaomi | Pendiente | MVP | Otro modelo Vela probado |
 | RF-021 | Español e inglés | Pendiente | MVP | Ningún texto visible fijo en el código |
 
-Ninguno se declara inviable todavía: RF-016 a RF-018 pasarán a serlo si la PoC 1 confirma que Hevy no expone esos datos.
+Para RF-016 a RF-018, «Inviable» se limita a la vía permitida de la notificación observada en Hevy 3.2.8. El [mapa de campos y acciones](../research/HEVY_FIELD_MAP.md) documenta la evidencia de la PoC 1 y los límites de cada lectura.
 
 ## No funcionales
 

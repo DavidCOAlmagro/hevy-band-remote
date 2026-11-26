@@ -1,0 +1,79 @@
+{
+  "event": "changed",
+  "channelId": "FOREGROUND_SERVICE_NOTIFICATION_CHANNEL_ID",
+  "category": "workout",
+  "actions": [
+    {"title": "Completar serie", "isAuthenticationRequired": false, "pendingIntentType": "broadcast"}
+  ],
+  "remoteViews": {
+    "contentView": {
+      "root": {
+        "class": "android.widget.LinearLayout",
+        "idName": null,
+        "visibility": 0,
+        "children": [
+          {
+            "class": "android.widget.LinearLayout",
+            "idName": null,
+            "visibility": 0,
+            "children": [
+              {
+                "class": "android.widget.LinearLayout",
+                "idName": "ongoing_notification_collapsed_static_section",
+                "visibility": 0,
+                "children": [
+                  {"class": "android.widget.TextView", "idName": "ongoing_notification_collapsed_exercise_title", "text": "Ejercicio ficticio C", "visibility": 0},
+                  {"class": "android.widget.TextView", "idName": "ongoing_notification_collapsed_set_info_text", "text": "Serie 4/9 - 17 reps", "visibility": 0}
+                ]
+              },
+              {
+                "class": "android.widget.LinearLayout",
+                "idName": "ongoing_notification_collapsed_timer_section",
+                "visibility": 8,
+                "children": [
+                  {"class": "android.widget.TextView", "idName": "ongoing_notification_collapsed_rest_timer_text", "text": "", "visibility": 0}
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "truncated": false
+    },
+    "bigContentView": {
+      "root": {
+        "class": "android.widget.LinearLayout",
+        "idName": null,
+        "visibility": 0,
+        "children": [
+          {
+            "class": "android.widget.LinearLayout",
+            "idName": null,
+            "visibility": 0,
+            "children": [
+              {
+                "class": "android.widget.LinearLayout",
+                "idName": null,
+                "visibility": 0,
+                "children": [
+                  {"class": "android.widget.TextView", "idName": "ongoing_notification_expanded_exercise_title", "text": "Ejercicio ficticio C", "visibility": 0},
+                  {"class": "android.widget.TextView", "idName": "ongoing_notification_expanded_set_info_text", "text": "Serie 4/9 - 17 reps", "visibility": 0}
+                ]
+              }
+            ]
+          },
+          {
+            "class": "android.widget.LinearLayout",
+            "idName": "ongoing_notification_expanded_timer_section",
+            "visibility": 8,
+            "children": [
+              {"class": "android.widget.TextView", "idName": "ongoing_notification_expanded_rest_timer_text", "text": "", "visibility": 0}
+            ]
+          }
+        ]
+      },
+      "truncated": false
+    },
+    "headsUpContentView": null
+  }
+}
