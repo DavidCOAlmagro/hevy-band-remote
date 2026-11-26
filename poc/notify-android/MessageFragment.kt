@@ -47,7 +47,15 @@ class MessageFragment : Fragment() {
                     } else {
                         val listener = OnMessageReceivedListener { _, bytes ->
                             update {
-                                attempt.received(bytes.toString(Charsets.UTF_8))
+                                val payload = bytes.toString(Charsets.UTF_8)
+                                val reply = if (payload.trimStart().startsWith("{")) {
+                                    try {
+                                        org.json.JSONObject(payload).optString("str")
+                                    } catch (invalid: org.json.JSONException) {
+                                        ""
+                                    }
+                                } else payload
+                                attempt.received(reply)
                                 status.text = attempt.display()
                             }
                         }
