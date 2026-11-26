@@ -21,6 +21,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - run: pip install jsonschema==4.23.0
+      - run: python -m pip install -r .github/requirements.txt
       - run: python tools/check_repo.py
       - run: python tools/check_protocol.py
