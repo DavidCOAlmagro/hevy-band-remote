@@ -14,7 +14,7 @@ import interconnect from '@system.interconnect'
 export default {
   private: {
     received: '',
-    status: 'Waiting (diag)',
+    status: 'Waiting (object)',
     generation: 0,
     sending: false
   },
@@ -51,7 +51,7 @@ export default {
     }
     try {
       this.connection.send({
-        data: 'ACK ' + this.received,
+        data: { str: 'ACK ' + this.received },
         success: () => finish('Sent'),
         fail: (error, code) => finish(this.failureStatus('Send failed', error, code))
       })
