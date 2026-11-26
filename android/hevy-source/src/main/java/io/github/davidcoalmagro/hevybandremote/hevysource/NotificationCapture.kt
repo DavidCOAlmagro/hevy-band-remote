@@ -5,7 +5,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 internal inline fun withHevyNotification(packageName: String, capture: () -> Unit) {
-    if (packageName != "com.hevy") return
+    if (packageName != HEVY_PACKAGE) return
     capture()
 }
 
@@ -14,7 +14,7 @@ internal class NotificationCapture(private val now: () -> Instant = Instant::now
     private val events = ArrayDeque<JSONObject>()
 
     @Synchronized
-    fun record(key: String, removed: Boolean, read: () -> NotificationSnapshot) {
+    fun record(key: String, removed: Boolean, read: () -> NotificationSnapshot): NotificationSnapshot {
         val observedAt = now()
         val snapshot = read()
         val event = when {
@@ -27,6 +27,7 @@ internal class NotificationCapture(private val now: () -> Instant = Instant::now
         }
         if (events.size == 32) events.removeFirst()
         events.addLast(snapshot.toJson().put("event", event).put("observedAt", observedAt.toString()))
+        return snapshot
     }
 
     @Synchronized

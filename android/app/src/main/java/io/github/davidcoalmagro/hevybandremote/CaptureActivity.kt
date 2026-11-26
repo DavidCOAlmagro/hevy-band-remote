@@ -30,6 +30,7 @@ class CaptureActivity : Activity() {
     private lateinit var captureRows: LinearLayout
     private lateinit var exportButton: Button
     private lateinit var clearButton: Button
+    private lateinit var manualActions: ManualActionPanel
     private var exporting = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -44,6 +45,7 @@ class CaptureActivity : Activity() {
         captureRows = findViewById(R.id.capture_rows)
         exportButton = findViewById(R.id.export_captures)
         clearButton = findViewById(R.id.clear_captures)
+        manualActions = ManualActionPanel(this)
 
         findViewById<Button>(R.id.open_settings).setOnClickListener {
             try {
@@ -70,6 +72,16 @@ class CaptureActivity : Activity() {
     override fun onResume() {
         super.onResume()
         refreshScreen()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        manualActions.start()
+    }
+
+    override fun onStop() {
+        manualActions.stop()
+        super.onStop()
     }
 
     private fun refreshScreen() {

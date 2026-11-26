@@ -21,6 +21,10 @@ internal fun Notification.captureRemoteViews(context: Context): JSONObject = JSO
     .put("bigContentView", bigContentView.capture(context))
     .put("headsUpContentView", headsUpContentView.capture(context))
 
+@Suppress("DEPRECATION") // Inspect the optional expanded view supplied with the notification.
+internal fun Notification.captureExpandedView(context: Context): JSONObject? =
+    bigContentView.capture(context) as? JSONObject
+
 private fun RemoteViews?.capture(context: Context): Any {
     if (this == null) return JSONObject.NULL
     val root = try {

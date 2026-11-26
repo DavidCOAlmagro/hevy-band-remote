@@ -35,6 +35,63 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
+            android:accessibilityHeading="true"
+            android:text="@string/manual_title"
+            android:textAppearance="?android:attr/textAppearanceMedium" />
+
+        <TextView
+            android:id="@+id/manual_target"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <CheckBox
+            android:id="@+id/manual_delay"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/manual_delay" />
+
+        <Button
+            android:id="@+id/complete_set"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:enabled="false"
+            android:text="@string/manual_complete_set"
+            android:textAllCaps="false" />
+
+        <Button
+            android:id="@+id/skip_rest"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:enabled="false"
+            android:text="@string/manual_skip_rest"
+            android:textAllCaps="false" />
+
+        <Button
+            android:id="@+id/subtract_rest"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:enabled="false"
+            android:text="@string/manual_subtract_rest"
+            android:textAllCaps="false" />
+
+        <Button
+            android:id="@+id/add_rest"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:enabled="false"
+            android:text="@string/manual_add_rest"
+            android:textAllCaps="false" />
+
+        <TextView
+            android:id="@+id/manual_result"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:accessibilityLiveRegion="polite" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
             android:text="@string/privacy_warning" />
 
         <Button

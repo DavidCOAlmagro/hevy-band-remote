@@ -59,15 +59,46 @@ destino de exportación.
   quedan fuera del JSON. Se sigue leyendo el resto de variantes y nodos
   accesibles.
 
-La inflación de vistas reales de Hevy sigue siendo una hipótesis. Android puede
-omitir las vistas en la notificación o impedir el acceso a recursos de otra app.
-La captura registra propiedades sin pulsar vistas, ejecutar `PendingIntent` ni
-inferir en qué fase está el entrenamiento.
+La PoC 1 leyó las vistas de Hevy 3.2.8 en español. Android puede omitirlas
+o impedir el acceso a recursos de otra app. La captura registra propiedades y
+metadatos sin enviar acciones.
+
+## Ejecución manual de la PoC 2
+
+- Solo se reconoce una notificación vigente de `com.hevy` con el canal y la
+  categoría de entrenamiento observados. La vista expandida debe ser legible,
+  con datos visibles y coherentes con el conjunto exacto de acciones de esa
+  fase. Cada acción debe tener su propio `PendingIntent` de broadcast creado
+  por Hevy en el mismo perfil y sin autenticación. Se siguen las señales y los
+  formatos del [mapa de la PoC 1](../../docs/research/HEVY_FIELD_MAP.md#acciones-para-la-poc-2).
+- La confirmación caduca si cambian el ejercicio, la serie, sus valores o
+  la fase, si el descanso vence o el contador salta, o si se pierde la continuidad de la
+  notificación. Los ticks observados conservan la confirmación. Se descarta
+  una publicación vigente cuyos callbacks aún estén pendientes, porque puede
+  ocultar una transición. El mapa no ofrece un identificador de sesión con
+  el que distinguir dos sesiones idénticas sin una transición observable.
+- Justo antes del envío se vuelve a consultar la lista activa de Android.
+  Solo se usa el `PendingIntent` devuelto por esa consulta. La consulta y
+  el envío son operaciones separadas. Si el token se cancela en ese intervalo,
+  la pantalla muestra el error sin reintento. Una confirmación se usa una
+  vez y solo puede haber un envío pendiente. Tras enviar **Completar serie**
+  u **Omitir descanso**, el contexto debe cambiar para ofrecerla de nuevo.
+- Durante 3 s tras el envío se busca un cambio compatible en una
+  publicación posterior de la misma notificación. Para ±15 s se exige
+  un salto en la dirección esperada descontando los ticks normales. Un
+  cambio compatible puede tener otra causa, como un toque en Hevy. El
+  historial manual guarda hasta ocho resultados en memoria con acción,
+  fecha y hora y, si hay un cambio compatible, el tiempo de observación.
 
 ## Pruebas
 
 Desde `android/`, ejecuta `./gradlew test assembleDebug` según el
 [README de Android](../README.md). Robolectric prueba la inflación con
 `RemoteViews` sintéticos en la API 35 sin dispositivos ni cuentas.
+La PoC 2 usa los fixtures sintéticos del mapa, `PendingIntent` simulados
+y un reloj de prueba para cubrir la consulta vigente, los contextos
+inválidos, las dobles confirmaciones, la cancelación y el seguimiento
+del resultado. El efecto en Hevy con el móvil bloqueado se verifica en
+[#15](https://github.com/DavidCOAlmagro/hevy-band-remote/issues/15).
 
 [API del listener](https://developer.android.com/reference/android/service/notification/NotificationListenerService) · [Campos de notificación](https://developer.android.com/reference/android/app/Notification) · [Tipos de PendingIntent](https://developer.android.com/reference/android/app/PendingIntent) · [RemoteViews.apply()](https://developer.android.com/reference/android/widget/RemoteViews#apply(android.content.Context,%20android.view.ViewGroup))
