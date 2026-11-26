@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manual_title">Acciones de Hevy</string>
+    <string name="manual_unavailable">No hay una notificación de entrenamiento con acciones reconocibles.</string>
+    <string name="manual_current">%1$s\n%2$s</string>
+    <string name="manual_delay">Enviar tras 10 segundos</string>
+    <string name="manual_complete_set">Completar serie</string>
+    <string name="manual_skip_rest">Omitir descanso</string>
+    <string name="manual_subtract_rest">Reducir descanso 15 s</string>
+    <string name="manual_add_rest">Ampliar descanso 15 s</string>
+    <string name="manual_confirm">Confirmar</string>
+    <string name="manual_confirm_now">%1$s\n%2$s\n\nSe enviará la acción a Hevy al confirmar.</string>
+    <string name="manual_confirm_delayed">%1$s\n%2$s\n\nTras confirmar, tienes 10 segundos para bloquear el móvil.</string>
+    <string name="manual_scheduled">En espera de envío.</string>
+    <string name="manual_sent">Enviada a Hevy. Esperando un cambio en la notificación.</string>
+    <string name="manual_observed">Enviada a Hevy. Se observó un cambio compatible tras %1$d ms.</string>
+    <string name="manual_unconfirmed">Enviada a Hevy. Resultado sin confirmar.</string>
+    <string name="manual_stale">Acción descartada. La confirmación ya no era válida.</string>
+    <string name="manual_canceled">Error. La acción de la notificación está cancelada.</string>
+    <string name="manual_error">Error. Android rechazó el envío de la acción.</string>
+    <string name="manual_result_row">%1$s %2$s · %3$s\n%4$s</string>
+</resources>
