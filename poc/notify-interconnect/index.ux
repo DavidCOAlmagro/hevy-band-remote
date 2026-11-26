@@ -14,7 +14,7 @@ import interconnect from '@system.interconnect'
 export default {
   private: {
     received: '',
-    status: 'Waiting for text',
+    status: 'Waiting (diag)',
     generation: 0,
     sending: false
   },
@@ -29,6 +29,13 @@ export default {
       this.received = valid ? text : ''
       this.status = valid ? 'Received' : 'Use 1-12 letters or digits'
     }
+  },
+
+  failureStatus(source, error, code) {
+    const number = code != null ? code : error && error.code
+    const message = typeof error === 'string' ? error : error && (error.message || error.data)
+    const label = number != null ? source + ' ' + number : source
+    return typeof message === 'string' && message ? label + ': ' + message.slice(0, 60) : label
   },
 
   reply() {
@@ -46,10 +53,10 @@ export default {
       this.connection.send({
         data: 'ACK ' + this.received,
         success: () => finish('Sent'),
-        fail: () => finish('Retry reply')
+        fail: (error, code) => finish(this.failureStatus('Send failed', error, code))
       })
     } catch (error) {
-      finish('Retry reply')
+      finish(this.failureStatus('Exception', error))
     }
   },
 
@@ -62,7 +69,7 @@ export default {
 <style>
 .page { flex-direction: column; align-items: center; justify-content: center; background-color: #000000; }
 .title { font-size: 54px; color: #ffffff; }
-.status { font-size: 36px; color: #ffffff; text-align: center; }
+.status { width: 410px; font-size: 30px; color: #ffffff; text-align: center; lines: 5; }
 .message { font-size: 42px; color: #8ae6be; }
 .button { width: 260px; height: 88px; margin-top: 18px; font-size: 42px; }
 </style>

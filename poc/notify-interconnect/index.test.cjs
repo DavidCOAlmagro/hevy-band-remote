@@ -29,7 +29,8 @@ test('reply echoes only a received test token', () => {
   app.reply()
   assert.equal(sent.length, 1)
   assert.equal(sent[0].data, 'ACK SET42')
-  sent[0].fail()
+  sent[0].fail('transport failure', 17)
+  assert.equal(app.status, 'Send failed 17: transport failure')
   app.reply()
   assert.equal(sent[1].data, 'ACK SET42')
   sent[1].success()
@@ -49,4 +50,13 @@ test('new reception supersedes pending callbacks and invalidates stale replies',
   app.reply()
   assert.equal(app.received, '')
   assert.equal(sent.length, 2)
+})
+
+test('distinguishes a thrown error and permits retry', () => {
+  const { app, receive } = setup()
+  receive('ONE')
+  app.connection.send = () => { throw new Error('transport unavailable') }
+  app.reply()
+  assert.equal(app.status, 'Exception: transport unavailable')
+  assert.equal(app.sending, false)
 })
