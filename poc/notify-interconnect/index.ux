@@ -1,0 +1,68 @@
+<template>
+  <div class="page">
+    <text class="title">Notify link</text>
+    <text class="status">{{ status }}</text>
+    <text class="message">{{ received }}</text>
+    <input class="button" type="button" value="Reply" @click="reply" />
+    <input class="button" type="button" value="Exit" @click="leave" />
+  </div>
+</template>
+
+<script>
+import interconnect from '@system.interconnect'
+
+export default {
+  private: {
+    received: '',
+    status: 'Waiting for text',
+    generation: 0,
+    sending: false
+  },
+
+  onInit() {
+    this.connection = interconnect.instance()
+    this.connection.onmessage = event => {
+      this.generation += 1
+      this.sending = false
+      const text = event.data
+      const valid = typeof text === 'string' && /^[A-Za-z0-9_-]{1,12}$/.test(text)
+      this.received = valid ? text : ''
+      this.status = valid ? 'Received' : 'Use 1-12 letters or digits'
+    }
+  },
+
+  reply() {
+    if (!this.received || this.sending) return
+    const generation = this.generation
+    this.sending = true
+    this.status = 'Sending'
+    const finish = status => {
+      if (generation === this.generation) {
+        this.sending = false
+        this.status = status
+      }
+    }
+    try {
+      this.connection.send({
+        data: 'ACK ' + this.received,
+        success: () => finish('Sent'),
+        fail: () => finish('Retry reply')
+      })
+    } catch (error) {
+      finish('Retry reply')
+    }
+  },
+
+  leave() {
+    this.$app.exit()
+  }
+}
+</script>
+
+<style>
+.page { flex-direction: column; align-items: center; justify-content: center; background-color: #000000; }
+.title { font-size: 54px; color: #ffffff; }
+.status { font-size: 36px; color: #ffffff; text-align: center; }
+.message { font-size: 42px; color: #8ae6be; }
+.button { width: 260px; height: 88px; margin-top: 18px; font-size: 42px; }
+</style>
