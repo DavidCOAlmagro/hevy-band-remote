@@ -27,3 +27,29 @@ python scripts/check-rpk.py
 Antes de `npm run build`, coloca tu par de firma de depuración en `sign/debug/private.pem` y `sign/debug/certificate.pem`. El comando exige ambos archivos y rechaza el certificado de ejemplo del toolkit. La gestión del par de firma corresponde a la #19. Tanto `sign/` como el RPK generado en `dist/` quedan fuera de Git.
 
 La compilación usa `aiot-toolkit` 2.0.5 y `@aiot-toolkit/jsc` 1.0.10 con `--enable-jsc`. CI usa únicamente la firma pública de ejemplo, marca el RPK como **no instalable** y comprueba que el paquete contiene bytecode `.jsc` y cero archivos `.js`. El RPK se conserva solo durante el job. [Parámetros de compilación de Xiaomi](https://iot.mi.com/vela/quickapp/en/guide/start/toolkit-params.html)
+
+## Cliente del protocolo v1
+
+El cliente de `src/common/protocol-client.js` consume el JSON interior del
+[protocolo v1](../protocol/README.md). La integración proporciona el envío, un
+reloj monotónico local y funciones para programar y cancelar temporizadores.
+Para las pruebas, un móvil simulado responde a los mensajes y un reloj
+controlado dispara los plazos.
+Los campos enteros se comprueban dentro del rango exacto de JavaScript.
+
+- `connect()` inicia el saludo. Tras el `welcome` correlacionado, pide una
+  instantánea completa de la sesión nueva. `disconnect()` descarta la sesión y
+  sus temporizadores.
+- `setVisible(visible)` controla los pings. Con la sesión activa, envía uno
+  cada 15 s y usa un plazo de 5 s por pong. El cliente pasa a desconectado
+  tras dos respuestas ausentes.
+- `command(action)` devuelve si se envió la acción. Admite una orden en
+  vuelo, ignora los toques durante 1,5 s y espera hasta 5 s por el ACK final.
+  Ante un resultado dudoso pide un estado nuevo sin reenviar la orden.
+- `snapshot()` devuelve la conexión, la sesión, el estado completo, el
+  descanso restante según el reloj local y el resultado del comando.
+  La función opcional `onChange(snapshot)` recibe las transiciones.
+
+`npm test` incluye los casos de doble toque, reconexión, ACK, espera,
+cuenta atrás y pérdida de enlace. La página de la sonda todavía no usa el
+cliente. Esta etapa valida el protocolo con un móvil simulado.
