@@ -16,9 +16,9 @@ En [G0](../research/FEASIBILITY.md) se observaron la notificación de Hevy y el 
 | RF-007 | Actualizar al cambiar | Pendiente | PoC 1, 4. Cambios en ejercicio, fase y contador. Falta medir latencia con conexión | ≤ 2 s en el 95 % con conexión |
 | RF-008 | Saltar descanso | Pendiente | PoC 2. Omitir pasó desbloqueado y con bloqueo breve. Pendientes las 10 pulsaciones desde la pulsera | 10 de 10 |
 | RF-009 | Más o menos descanso | Pendiente | PoC 2. Ambos ajustes pasaron desbloqueado y con bloqueo breve. El primer +15 s bloqueado se descartó antes del envío y la repetición pasó. Pendiente la serie de 10 desde la pulsera | 10 de 10 en los pasos de Hevy; si no existe, sin botón |
-| RF-010 | Móvil bloqueado | Pendiente | PoC 2. Envío tras confirmar y bloquear durante una espera de 10 s. Quedan sin probar el bloqueo de 10 min y la sesión de 60 min | RF-002 a RF-008 durante 60 min bloqueado |
-| RF-011 | Estado de conexión | Pendiente | PoC 4 | Refleja la desconexión en ≤ 35 s con la app abierta |
-| RF-012 | Reconectar solo | Pendiente | PoC 4 | ≤ 30 s tras recuperar Bluetooth, 5 de 5 |
+| RF-010 | Móvil bloqueado | Pendiente | PoC 2. Envío tras confirmar y bloquear durante una espera de 10 s. La tanda Notify se ejecutó tras desbloquear a los 10 min. Falta verificar la sesión de 60 min durante el bloqueo. [Ensayo](https://github.com/DavidCOAlmagro/hevy-band-remote/issues/27) | RF-002 a RF-008 durante 60 min bloqueado |
+| RF-011 | Estado de conexión | Pendiente | La PoC midió la recuperación del intercambio. Falta cronometrar la indicación de desconexión. [Ensayo](https://github.com/DavidCOAlmagro/hevy-band-remote/issues/27) | Refleja la desconexión en ≤ 35 s con la app abierta |
+| RF-012 | Reconectar solo | Pendiente | PoC Notify, 5/5 recuperaciones Bluetooth automáticas, máximo observado ≈30 s. Pendiente de verificar en la integración final. [Ensayo](https://github.com/DavidCOAlmagro/hevy-band-remote/issues/27) | ≤ 30 s tras recuperar Bluetooth, 5 de 5 |
 | RF-013 | Evitar doble serie | Pendiente | Protocolo | 0 dobles en 50 dobles toques y 50 duplicados simulados |
 | RF-014 | Confirmación | Pendiente | Protocolo | "Hecho" solo si Hevy cambió; si no, "sin confirmar" |
 | RF-015 | Vibrar al acabar descanso | Pendiente | Sonda | Vibra ≤ 3 s después del fin |
