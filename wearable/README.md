@@ -63,5 +63,18 @@ de serie o una reconexión invalida la confirmación anterior. Cancelar o
 confirmar por segunda vez no envía otro comando.
 
 Las pruebas ejecutan el cliente real con un móvil simulado y distinguen el
-ACK inicial de la confirmación final. La pantalla y el canal con datos reales
-se integrarán en etapas posteriores.
+ACK inicial de la confirmación final. La pantalla local se puede probar con el RPK de ensayo. El canal con datos reales sigue pendiente.
+
+## Prueba de pantalla en la Band
+
+Abre **Serie simulada** en la sonda. La pantalla empieza en **Press banca**,
+**Serie 2 de 4**, con **Acciones: 0**. Pulsa **Completar** y luego pulsa
+**Confirmar** dos veces seguidas. La confirmación aparece en una posición
+distinta de **Completar**. El resultado esperado es **Serie 3 de 4**,
+**Acciones: 1** y **Serie confirmada**. Comprueba que **Cancelar** conserva
+la serie y el contador, y que **Salir** cierra la app.
+
+El teléfono de prueba está simulado dentro de la pulsera. Esta prueba
+comprueba la pantalla, la confirmación y el doble toque con datos sintéticos.
+El RPK local puede configurarse con esta página como entrada y un paquete
+de ensayo separado para instalarlo junto a la sonda.

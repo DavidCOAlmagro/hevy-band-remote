@@ -12,6 +12,7 @@
     <text class="reading">onHide: {{hideTime}}</text>
     <text class="reading">onDestroy: {{destroyTime}}</text>
     <text class="reading">{{storageStatus}}</text>
+    <input class="action" type="button" value="Serie simulada" @click="openWorkout" />
     <input class="action exit" type="button" value="Exit" @click="exitApp" />
   </div>
 </template>
@@ -182,6 +183,10 @@ export default {
     } catch (error) {
       fail()
     }
+  },
+
+  openWorkout() {
+    require('@system.router').push({ uri: '/pages/workout' })
   },
 
   exitApp() {
