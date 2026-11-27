@@ -14,6 +14,14 @@ final class StateEcho {
         this.sent = utf8(state);
     }
 
+    static StateEcho sizedProbe(String id, String state, int targetSize) {
+        String prefix = state.substring(0, state.length() - 1) + ",\"probePadding\":\"";
+        String suffix = "\"}";
+        char[] padding = new char[targetSize - utf8(prefix).length - suffix.length()];
+        Arrays.fill(padding, 'x');
+        return new StateEcho(id, prefix + new String(padding) + suffix);
+    }
+
     byte[] payload() {
         return sent.clone();
     }

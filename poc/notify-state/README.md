@@ -1,20 +1,23 @@
 # Ensayo local de estados por Notify
 
-La [issue #97](https://github.com/DavidCOAlmagro/hevy-band-remote/issues/97)
-mide dos estados sintéticos conforme al [ADR-0002](../../docs/adr/0002-canal-pulsera.md).
-Android cambia el identificador de cada envío y manda el JSON UTF-8 de la plantilla
-correspondiente. Vela muestra los campos de la fase y devuelve automáticamente
-el texto original en el objeto `{ str: texto }` de Notify. El descanso muestra
-la instantánea de 87 de 90 segundos. La medición del mensaje máximo corresponde
-a la #26.
+La [issue #99](https://github.com/DavidCOAlmagro/hevy-band-remote/issues/99)
+ensaya la frontera de 1024 bytes del JSON UTF-8 con la Band 10 por Notify, según
+el [ADR-0002](../../docs/adr/0002-canal-pulsera.md). Conserva los dos estados
+sintéticos de la [#97](https://github.com/DavidCOAlmagro/hevy-band-remote/issues/97).
+Android asigna un identificador a cada envío. Las sondas de tamaño parten del
+estado de serie, con un nombre de ejercicio multibyte y un campo de relleno
+que Vela ignora al mostrar el estado. Vela devuelve automáticamente el texto
+original en el objeto `{ str: texto }` de Notify. La sonda de 1025 bytes sirve
+de control de transporte fuera del límite de ensayo. La #26 decide el límite
+definitivo del contrato.
 
 ## Preparación local
 
 - Parte de las copias privadas de los ejemplos Android y Vela que funcionaron en
   la #93 y la #91. Conserva el paquete `com.xiaomi.xms.wearable.demo`, las
   firmas compatibles con la prueba anterior y la biblioteca local de Notify.
-  La pareja preparada para la #97 usa el código de versión 2 y la versión
-  1.0.1. Se instala como actualización de las demos anteriores del mismo paquete.
+  La pareja para la #99 usa la versión 1.0.2 y el código de versión 3. Se instala
+  como actualización de las demos anteriores del mismo paquete.
 - En Android, copia `android/MessageFragment.kt` y `android/StateEcho.java`
   a `app/src/main/java/com/xiaomi/xms/wearable/demo/ui/message`. Copia
   `protocol/examples/ok-state-set.json` y `protocol/examples/ok-state-rest.json`
@@ -43,9 +46,10 @@ javac -encoding UTF-8 -d <classes> poc/notify-state/android/StateEcho.java poc/n
 java -cp <classes> com.xiaomi.xms.wearable.demo.ui.message.StateEchoTest
 ```
 
-El enlace simulado de Vela recibe ambas plantillas, comprueba su presentación
-y captura el objeto enviado. La prueba Android simula ecos exactos, ajenos,
-truncados y alterados, incluidos caracteres multibyte.
+El enlace simulado de Vela recibe ambas plantillas y las sondas de 1023, 1024 y
+1025 bytes UTF-8. Comprueba la presentación de los estados y el eco íntegro del
+JSON. La prueba Android simula ecos exactos, ajenos, truncados y alterados,
+incluidos caracteres multibyte.
 
 ## Prueba física
 
@@ -57,9 +61,37 @@ truncados y alterados, incluidos caracteres multibyte.
    **Exact echo** y que coincide el identificador `p-…` en ambas pantallas.
 3. Pulsa **Send rest**. Comprueba **Rest**, **Press banca**, **Set 3 / 4** y
    **87 / 90 s** en la pulsera, y **Exact echo** en Android con el nuevo
-   identificador. Para cada fase registra **TX state**, **RX state** y
-   **RX Notify envelope**. TX y RX del estado deben coincidir. El tercer
-   tamaño incluye el objeto JSON de retorno de Notify.
-4. Si hay un fallo o pasan cinco segundos sin eco exacto, anota el estado de
-   las dos pantallas. Si saliste de la demo, vuelve a abrirla y pulsa **Connect**
-   antes del siguiente intento.
+   identificador.
+4. Pulsa **Send 1023 bytes**, **Send 1024 bytes** y **Send 1025 bytes**, de uno
+   en uno. Desplázate hasta el resultado en Android si queda debajo de los
+   botones. Espera el resultado de cada sonda antes de iniciar la siguiente.
+   Si la Band recibe la sonda, debe mostrar **Set**, **Press banca · probe**,
+   **Set 2 / 4**, **60 kg · 8 reps** y el identificador del intento. El control
+   de 1025 bytes queda fuera del borrador del contrato.
+5. Anota el resultado de las cinco pruebas antes de que se borre al iniciar
+   otro envío. Usa el identificador del móvil para distinguir en la Band la
+   sonda actual de la anterior. Si saliste de la demo, vuelve a abrirla y
+   pulsa **Connect** antes de continuar.
+
+| Envío | Identificador | TX state (bytes) | RX state (bytes) | RX Notify envelope (bytes) | Resultado en Android y en la Band |
+| --- | --- | --- | --- | --- | --- |
+| Serie | | | | | |
+| Descanso | | | | | |
+| 1023 bytes | | | | | |
+| 1024 bytes | | | | | |
+| 1025 bytes | | | | | |
+
+**TX state** es el tamaño del JSON interior que Android entrega al SDK.
+**RX state** es el tamaño del JSON extraído de `str` en el retorno. **RX Notify
+envelope** cuenta los bytes que recibe Android, incluido el objeto de retorno
+de Notify. El SDK no expone aquí los bytes de la envoltura de envío. Para cada
+eco exacto, los tamaños de TX y RX del estado deben coincidir.
+
+Si Android muestra **Send failed**, **Altered echo**, **Invalid echo** o
+**Invalid UTF-8**, copia el mensaje y los tamaños visibles. Un **Altered
+echo** con **RX state** menor que **TX state** es compatible con un truncado.
+Si solo aparece un tamaño de recepción en el aviso de retorno inválido,
+regístralo como tamaño de la envoltura y deja **RX state** como no disponible.
+Si aparece **No exact echo within 5 s** sin ningún detalle de recepción,
+registra «sin eco» y deja los tamaños RX como no disponibles. Anota también el
+estado y el identificador que muestre la Band.

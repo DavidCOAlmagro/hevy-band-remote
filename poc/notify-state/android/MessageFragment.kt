@@ -9,6 +9,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.fragment.app.Fragment
 import com.xiaomi.xms.wearable.Wearable
@@ -35,9 +36,17 @@ class MessageFragment : Fragment() {
             text = "Send rest"
             isEnabled = false
         }
+        val probes = listOf(1023, 1024, 1025).associateWith { size ->
+            Button(context).apply {
+                text = "Send $size bytes"
+                isEnabled = false
+            }
+        }
+        val sendButtons = listOf(set, rest) + probes.values
         val link = TextView(context).apply { text = "Open the Notify state demo on the band" }
         val result = TextView(context)
-        listOf(connect, link, set, rest, result).forEach { panel.addView(it) }
+        (listOf(connect, link) + sendButtons + result).forEach { panel.addView(it) }
+        val scroll = ScrollView(context).apply { addView(panel) }
 
         val nodes = Wearable.getNodeApi(context.applicationContext)
         val messages = Wearable.getMessageApi(context.applicationContext)
@@ -48,12 +57,11 @@ class MessageFragment : Fragment() {
         var receiptStatus = ""
 
         fun update(block: () -> Unit) {
-            handler.post { if (view === panel) block() }
+            handler.post { if (view === scroll) block() }
         }
 
         fun ready(enabled: Boolean) {
-            set.isEnabled = enabled
-            rest.isEnabled = enabled
+            sendButtons.forEach { it.isEnabled = enabled }
         }
 
         fun showResult() {
@@ -95,15 +103,21 @@ class MessageFragment : Fragment() {
                         return@update
                     }
 
-                    fun send(phase: String) {
+                    fun send(phase: String, probeSize: Int? = null) {
                         val id = nextId()
                         val json = context.assets.open("ok-state-$phase.json")
                             .bufferedReader(Charsets.UTF_8).use { JSONObject(it.readText()) }
                         json.put("id", id)
-                        val echo = StateEcho(id, json.toString())
+                        val echo = if (probeSize == null) {
+                            StateEcho(id, json.toString())
+                        } else {
+                            json.put("exercise", "${json.getString("exercise")} · probe")
+                            StateEcho.sizedProbe(id, json.toString(), probeSize)
+                        }
                         pending = echo
                         deadline = SystemClock.elapsedRealtime() + TIMEOUT_MS
-                        sendStatus = "$phase $id — TX state: ${echo.sentSize()} UTF-8 bytes"
+                        val label = if (probeSize == null) phase else "Probe $probeSize bytes"
+                        sendStatus = "$label $id — TX state: ${echo.sentSize()} UTF-8 bytes"
                         receiptStatus = "Waiting for echo (5 s)"
                         showResult()
                         ready(false)
@@ -158,12 +172,15 @@ class MessageFragment : Fragment() {
                             ready(true)
                             set.setOnClickListener { send("set") }
                             rest.setOnClickListener { send("rest") }
+                            probes.forEach { (size, button) ->
+                                button.setOnClickListener { send("set", size) }
+                            }
                         }
                     }
                 }
             }
         }
-        return panel
+        return scroll
     }
 
     override fun onDestroyView() {

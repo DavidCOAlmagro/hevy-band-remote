@@ -41,6 +41,28 @@ test('displays the fixture fields and echoes both messages unchanged', () => {
   assert.equal(app.status, 'Echo sent p-3')
 })
 
+for (const size of [1023, 1024, 1025]) {
+  test(`displays the set and echoes a ${size}-byte UTF-8 probe unchanged`, () => {
+    const { app, sent, receive } = setup()
+    const state = JSON.parse(example('set'))
+    state.id = `p-10000${size}`
+    state.exercise = 'Press banca · probe'
+    state.probePadding = ''
+    state.probePadding = 'x'.repeat(size - Buffer.byteLength(JSON.stringify(state), 'utf8'))
+    const message = JSON.stringify(state)
+
+    assert.equal(Buffer.byteLength(message, 'utf8'), size)
+    assert.ok(message.length < size)
+    receive(message)
+    assert.deepEqual([app.title, app.exercise, app.series, app.detail],
+      ['Set', 'Press banca · probe', 'Set 2 / 4', '60 kg · 8 reps'])
+    assert.equal(app.status, `Sending ${state.id}`)
+    assert.deepEqual(sent.map(({ data }) => Object.entries(data)), [[['str', message]]])
+    sent[0].success()
+    assert.equal(app.status, `Echo sent ${state.id}`)
+  })
+}
+
 test('preserves multibyte text and reports transport failures', () => {
   const { app, sent, receive } = setup()
   const message = example('set').replace('Press banca', 'Press con elevación')
