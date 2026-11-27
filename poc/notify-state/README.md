@@ -19,6 +19,14 @@ a la #26.
   a `app/src/main/java/com/xiaomi/xms/wearable/demo/ui/message`. Copia
   `protocol/examples/ok-state-set.json` y `protocol/examples/ok-state-rest.json`
   a `app/src/main/assets`. Ejecuta `gradle --offline :app:assembleDebug` con JDK 17.
+  Gradle genera un APK con su firma de depuración. Para actualizar la demo
+  anterior, vuelve a firmarlo con la clave y el certificado de la pareja
+  Notify. Convierte la clave local con
+  `openssl pkcs8 -topk8 -nocrypt -in <private.pem> -outform DER -out <key.pk8>`,
+  firma con
+  `apksigner sign --key <key.pk8> --cert <certificate.pem> --out <signed.apk> <app-debug.apk>`
+  y elimina el PKCS#8 temporal. Compara el SHA-256 del certificado del APK
+  firmado y del APK anterior con `apksigner verify --print-certs`.
 - En Vela, copia `vela/index.ux` a `src/pages/index/index.ux`. Ejecuta
   `aiot build --enable-jsc` desde el ejemplo.
 - Desde la raíz del repositorio, verifica la pareja con
