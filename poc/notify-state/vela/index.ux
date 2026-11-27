@@ -1,0 +1,91 @@
+<template>
+  <div class="page">
+    <text class="title">{{ title }}</text>
+    <text class="line">{{ exercise }}</text>
+    <text class="line">{{ series }}</text>
+    <text class="line">{{ detail }}</text>
+    <text class="status">{{ status }}</text>
+    <input class="button" type="button" value="Exit" @click="leave" />
+  </div>
+</template>
+
+<script>
+import interconnect from '@system.interconnect'
+
+export default {
+  private: {
+    title: 'Notify state',
+    exercise: '',
+    series: '',
+    detail: '',
+    status: 'Waiting',
+    generation: 0
+  },
+
+  onInit() {
+    this.connection = interconnect.instance()
+    this.connection.onmessage = event => this.receiveState(event.data)
+  },
+
+  receiveState(raw) {
+    const generation = ++this.generation
+    let state
+    try {
+      state = typeof raw === 'string' ? JSON.parse(raw) : null
+    } catch (error) {
+      state = null
+    }
+
+    if (!state || state.v !== 1 || state.t !== 'state' || !/^p-[0-9]{1,9}$/.test(state.id) ||
+        typeof state.exercise !== 'string' || !Number.isInteger(state.set) ||
+        !Number.isInteger(state.sets)) {
+      this.status = 'Invalid state'
+      return
+    }
+
+    if (state.phase === 'set' && typeof state.weight === 'string' && typeof state.reps === 'string') {
+      this.title = 'Set'
+      this.detail = state.weight + ' · ' + state.reps + ' reps'
+    } else if (state.phase === 'rest' && state.rest &&
+        Number.isInteger(state.rest.remainingMs) && Number.isInteger(state.rest.totalMs)) {
+      this.title = 'Rest'
+      this.detail = state.rest.remainingMs / 1000 + ' / ' + state.rest.totalMs / 1000 + ' s'
+    } else {
+      this.status = 'Invalid state'
+      return
+    }
+
+    this.exercise = state.exercise
+    this.series = 'Set ' + state.set + ' / ' + state.sets
+    this.status = 'Sending ' + state.id
+    const finish = status => {
+      if (generation === this.generation) this.status = status + ' ' + state.id
+    }
+
+    try {
+      this.connection.send({
+        data: { str: raw },
+        success: () => finish('Echo sent'),
+        fail: (error, code) => {
+          const number = code != null ? code : error && error.code
+          finish(number != null ? 'Failed ' + number : 'Send failed')
+        }
+      })
+    } catch (error) {
+      finish('Send failed')
+    }
+  },
+
+  leave() {
+    this.$app.exit()
+  }
+}
+</script>
+
+<style>
+.page { flex-direction: column; align-items: center; justify-content: center; background-color: #000000; }
+.title { font-size: 54px; color: #ffffff; }
+.line { width: 410px; font-size: 40px; color: #ffffff; text-align: center; }
+.status { width: 410px; margin-top: 18px; font-size: 27px; color: #8ae6be; text-align: center; }
+.button { width: 260px; height: 76px; margin-top: 18px; font-size: 38px; }
+</style>
