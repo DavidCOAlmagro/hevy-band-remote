@@ -36,6 +36,26 @@ cuánto tardó o si el resultado quedó sin confirmar. Los descartes y las
 cancelaciones se muestran en esa misma lista. Este historial se conserva en
 memoria y queda fuera del JSON de capturas.
 
+## Integración simulada con la pulsera
+
+`SimulatedPhoneCoordinator` intercambia bytes JSON v1 mediante un envío inyectado
+y usa el códec y el control de comandos de `core`. Cada `hello` abre una sesión nueva.
+La fuente proporciona un ejercicio sintético, su serie actual y el total.
+
+El coordinador acepta solo `complete_set`, emite el ACK `accepted` antes de
+entregar el comando al ejecutor simulado y confirma si recibe la observación
+correlacionada de la siguiente serie dentro de los tres segundos. En la última
+serie espera el fin del entrenamiento sintético. Una observación sin su
+comando puede actualizar la instantánea. Los callbacks se invocan en un
+único bucle de eventos. La simulación llama a `expire()` al alcanzar el
+plazo y puede recoger tiempos monotónicos en memoria con `record`.
+
+La prueba JVM `SimulatedPhoneCoordinatorTest` cubre el intercambio de bytes,
+la reconexión, los duplicados, el rechazo de estados antiguos y los resultados
+del ejecutor y de la observación. Se ejecuta desde `android/` con
+`./gradlew :app:testDebugUnitTest`. La conexión y las acciones reales en la
+pulsera siguen pendientes en [#33](https://github.com/DavidCOAlmagro/hevy-band-remote/issues/33).
+
 ## Verificación automatizada
 
 Desde `android/`, ejecuta `./gradlew test assembleDebug`.
