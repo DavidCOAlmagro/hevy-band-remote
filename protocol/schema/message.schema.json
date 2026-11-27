@@ -27,6 +27,7 @@
           "sets": {"type": ["integer", "null"], "minimum": 1},
           "weight": {"type": ["string", "null"], "maxLength": 16},
           "reps": {"type": ["string", "null"], "maxLength": 16},
+          "durationMs": {"type": ["integer", "null"], "minimum": 0},
           "rest": {
             "type": ["object", "null"],
             "required": ["remainingMs"],

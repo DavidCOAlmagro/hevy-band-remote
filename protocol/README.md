@@ -1,7 +1,8 @@
-# Protocolo v1 (borrador, ADR-0004)
+# Protocolo v1
 
-JSON en UTF-8, máximo 1 KB por mensaje. Esquema: [message.schema.json](schema/message.schema.json). Ejemplos: carpeta [examples](examples).
-Se congela cuando pase la PoC 4a. Hasta entonces solo lo cambia el arquitecto.
+La revisión y fusión de [ADR-0004](../docs/adr/0004-protocolo.md) en #26 congela el contrato. El [esquema](schema/message.schema.json) define la estructura y los [ejemplos](examples) ilustran los mensajes.
+
+Cada mensaje admite **hasta 1024 bytes inclusive** en ambos sentidos. Se cuentan los bytes UTF-8 del JSON tal como se transmite, incluidos espacios, escapes y campos desconocidos. Con Notify, se mide el JSON interior antes de envolverlo al enviar o después de extraerlo al recibir. La envoltura del transporte queda fuera del cómputo. El emisor debe comprobar el tamaño antes de enviar y el receptor debe descartar un mensaje superior al límite antes de procesarlo.
 
 | Campo | Significado |
 | --- | --- |
@@ -25,3 +26,19 @@ Se congela cuando pase la PoC 4a. Hasta entonces solo lo cambia el arquitecto.
 7. Descanso: `remainingMs` en el momento del envío. La pulsera cuenta en local y se corrige con cada `state`. No se comparan relojes.
 8. `ping` cada 15 s solo con la pantalla visible. Dos seguidos sin respuesta significan "desconectado".
 9. Los campos desconocidos se ignoran. Las acciones que no estén en `actions` ni se muestran ni se aceptan.
+
+## Campos de una instantánea
+
+El [mapa de Hevy 3.2.8 en español](../docs/research/HEVY_FIELD_MAP.md) identifica los valores visibles de la notificación. En cada instantánea se omiten o se envían como `null` los datos opcionales ausentes. Un valor de la instantánea anterior caduca al recibir la nueva. Durante un descanso, los valores previstos de peso, repeticiones o duración se refieren a la siguiente serie cuando Hevy los muestra.
+
+| Campo | Significado |
+| --- | --- |
+| `exercise`, `set`, `sets` | Ejercicio e índices de la serie actual en fase `set`. En fase `rest` describen la **siguiente** serie anunciada. |
+| `weight`, `reps` | Peso con unidad y repeticiones previstos, si se muestran. Una serie con solo repeticiones conserva `reps`. Si Hevy indica «No hay valores», se omiten o se envían como `null` los campos previstos de peso, repeticiones y duración. |
+| `durationMs` | Duración prevista del esfuerzo en una serie por tiempo. Se convierte el texto visible `MM:SS` a milisegundos. Campo opcional desde v1. |
+| `rest.remainingMs`, `rest.totalMs` | Cuenta atrás de la sección de descanso visible. El mapa acredita el tiempo restante. Si se desconoce el total, se omite `totalMs` o se envía como `null`. |
+| `actions` | Solo se anuncian acciones reconocidas y disponibles en la notificación vigente. En `set` cabe `complete_set`; en `rest`, `skip_rest`, `rest_plus` o `rest_minus`. En `none`, `unknown_format` o ante acciones ambiguas se envía `[]`. |
+
+## Verificación
+
+Desde la raíz, `python tools/check_protocol.py` valida los ejemplos y `python -m unittest discover -s protocol/tests` comprueba la frontera de tamaño con texto multibyte.
