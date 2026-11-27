@@ -1,0 +1,1 @@
+{"v": 1, "t": "state", "id": "p-5", "sid": "0a1b2c3d", "rev": 44, "phase": "set", "exercise": "Plancha", "set": 1, "sets": 3, "durationMs": 45000, "actions": ["complete_set"]}
