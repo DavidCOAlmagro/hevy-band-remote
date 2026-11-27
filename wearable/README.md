@@ -53,3 +53,15 @@ Los campos enteros se comprueban dentro del rango exacto de JavaScript.
 `npm test` incluye los casos de doble toque, reconexión, ACK, espera,
 cuenta atrás y pérdida de enlace. La página de la sonda todavía no usa el
 cliente. Esta etapa valida el protocolo con un móvil simulado.
+
+## Confirmación de serie simulada
+
+`src/common/set-confirmation.js` usa el cliente v1 para preparar una
+confirmación con el ejercicio y la serie que se están mostrando. Al
+confirmar, comprueba que la sesión y la revisión siguen vigentes. Un cambio
+de serie o una reconexión invalida la confirmación anterior. Cancelar o
+confirmar por segunda vez no envía otro comando.
+
+Las pruebas ejecutan el cliente real con un móvil simulado y distinguen el
+ACK inicial de la confirmación final. La pantalla y el canal con datos reales
+se integrarán en etapas posteriores.
