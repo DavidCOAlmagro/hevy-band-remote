@@ -1,0 +1,82 @@
+<template>
+  <div class="page">
+    <text class="title">Notify link</text>
+    <text class="status">{{ status }}</text>
+    <text class="message">{{ received }}</text>
+    <input class="button" type="button" value="Reply" @click="reply" />
+    <input class="button" type="button" value="Exit" @click="leave" />
+  </div>
+</template>
+
+<script>
+import interconnect from '@system.interconnect'
+
+export default {
+  private: {
+    received: '',
+    status: 'Waiting (object)',
+    generation: 0,
+    measurement: false,
+    sending: false
+  },
+
+  onInit() {
+    this.connection = interconnect.instance()
+    this.connection.onmessage = event => {
+      this.generation += 1
+      this.sending = false
+      const text = event.data
+      const valid = typeof text === 'string' && /^[A-Za-z0-9_-]{1,12}$/.test(text)
+      this.received = valid ? text : ''
+      this.status = valid ? 'Received' : 'Use 1-12 letters or digits'
+      this.measurement = valid && /^P[0-9a-f]{8}(?:0[1-9]|[1-4][0-9]|50)$/.test(text)
+      if (this.measurement) this.sendAck()
+    }
+  },
+
+  failureStatus(source, error, code) {
+    const number = code != null ? code : error && error.code
+    const message = typeof error === 'string' ? error : error && (error.message || error.data)
+    const label = number != null ? source + ' ' + number : source
+    return typeof message === 'string' && message ? label + ': ' + message.slice(0, 60) : label
+  },
+
+  reply() {
+    if (!this.measurement) this.sendAck()
+  },
+
+  sendAck() {
+    if (!this.received || this.sending) return
+    const generation = ++this.generation
+    this.sending = true
+    this.status = 'Sending'
+    const finish = status => {
+      if (this.sending && generation === this.generation) {
+        this.sending = false
+        this.status = status
+      }
+    }
+    try {
+      this.connection.send({
+        data: { str: 'ACK ' + this.received },
+        success: () => finish('Sent'),
+        fail: (error, code) => finish(this.failureStatus('Send failed', error, code))
+      })
+    } catch (error) {
+      finish(this.failureStatus('Exception', error))
+    }
+  },
+
+  leave() {
+    this.$app.exit()
+  }
+}
+</script>
+
+<style>
+.page { flex-direction: column; align-items: center; justify-content: center; background-color: #000000; }
+.title { font-size: 54px; color: #ffffff; }
+.status { width: 410px; font-size: 30px; color: #ffffff; text-align: center; lines: 5; }
+.message { font-size: 42px; color: #8ae6be; }
+.button { width: 260px; height: 88px; margin-top: 18px; font-size: 42px; }
+</style>
