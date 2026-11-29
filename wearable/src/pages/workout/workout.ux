@@ -1,0 +1,149 @@
+<template>
+  <div class="screen">
+    <text class="heading">Serie simulada</text>
+    <text class="exercise">{{exercise}}</text>
+    <text class="series">{{series}}</text>
+    <text class="count">{{count}}</text>
+    <text class="status">{{status}}</text>
+    <div class="slot">
+      <input if="{{canStart}}" class="button" type="button" value="Completar" @click="request" />
+      <input if="{{confirming}}" class="button secondary" type="button" value="Cancelar" @click="cancelConfirmation" />
+    </div>
+    <div class="slot">
+      <input if="{{confirming}}" class="button" type="button" value="Confirmar" @click="confirm" />
+    </div>
+    <input class="button exit" type="button" value="Salir" @click="exit" />
+  </div>
+</template>
+
+<script>
+import { createWorkoutPreview } from '../../common/workout-preview.js'
+
+export default {
+  private: {
+    exercise: '', series: '', count: '', status: 'Simulación local',
+    confirming: false, canStart: false
+  },
+
+  onInit() {
+    let localTime = Date.now()
+    this.preview = createWorkoutPreview({
+      now: () => {
+        localTime = Math.max(localTime, Date.now())
+        return localTime
+      },
+      schedule: (callback, delay) => setTimeout(callback, delay),
+      cancel: timer => clearTimeout(timer),
+      onChange: view => {
+        this.exercise = view.exercise
+        this.series = view.series
+        this.count = view.count
+        this.status = view.status
+        this.confirming = view.confirming
+        this.canStart = view.canStart
+      }
+    })
+    this.preview.start()
+  },
+
+  onShow() {
+    if (this.preview) this.preview.setVisible(true)
+  },
+
+  onHide() {
+    if (this.preview) this.preview.setVisible(false)
+  },
+
+  onDestroy() {
+    if (this.preview) this.preview.destroy()
+  },
+
+  request() {
+    this.preview.request()
+  },
+
+  cancelConfirmation() {
+    this.preview.cancelConfirmation()
+  },
+
+  confirm() {
+    this.preview.confirm()
+  },
+
+  exit() {
+    this.$app.exit()
+  }
+}
+</script>
+
+<style>
+.screen {
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background-color: #000000;
+}
+
+.heading, .exercise, .series, .count, .status {
+  width: 172px;
+  text-align: center;
+}
+
+.heading {
+  height: 34px;
+  font-size: 23px;
+  color: #ffffff;
+}
+
+.exercise {
+  height: 32px;
+  font-size: 24px;
+  color: #ffffff;
+  margin-top: 18px;
+}
+
+.series {
+  height: 27px;
+  font-size: 19px;
+  color: #d7e8ff;
+}
+
+.count, .status {
+  height: 25px;
+  font-size: 16px;
+  color: #d7e8ff;
+}
+
+.status {
+  margin-top: 14px;
+}
+
+.slot {
+  width: 172px;
+  height: 58px;
+  align-items: center;
+  justify-content: center;
+}
+
+.button {
+  width: 156px;
+  height: 48px;
+  font-size: 18px;
+  border-radius: 24px;
+  background-color: #d7e8ff;
+  color: #101820;
+}
+
+.secondary {
+  background-color: #2f3e50;
+  color: #ffffff;
+}
+
+.exit {
+  width: 114px;
+  margin-top: 10px;
+  background-color: #ffffff;
+}
+</style>

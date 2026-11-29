@@ -9,7 +9,8 @@
   "features": [
     { "name": "system.vibrator" },
     { "name": "system.brightness" },
-    { "name": "system.storage" }
+    { "name": "system.storage" },
+    { "name": "system.router" }
   ],
   "config": {
     "logLevel": "warn",
@@ -18,7 +19,8 @@
   "router": {
     "entry": "pages/index",
     "pages": {
-      "pages/index": { "component": "index" }
+      "pages/index": { "component": "index" },
+      "pages/workout": { "component": "workout" }
     }
   },
   "display": {

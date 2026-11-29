@@ -156,3 +156,12 @@ test('storage errors are visible and a failed read leaves the timer usable', () 
   probe.page.onHide();
   assert.equal(probe.page.storageStatus, 'Local save failed');
 });
+
+test('the probe opens the simulated series page', () => {
+  let uri;
+  const { page } = makeProbe({
+    modules: { '@system.router': { push(request) { uri = request.uri; } } },
+  });
+  page.openWorkout();
+  assert.equal(uri, '/pages/workout');
+});

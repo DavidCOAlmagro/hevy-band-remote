@@ -17,12 +17,16 @@ test('manifest targets the 212 px watch screen with only local capabilities and 
     { name: 'system.vibrator' },
     { name: 'system.brightness' },
     { name: 'system.storage' },
+    { name: 'system.router' },
   ]);
   assert.equal(manifest.config.background, undefined);
   assert.deepEqual(manifest.permissions ?? [], []);
   assert.deepEqual(manifest.router, {
     entry: 'pages/index',
-    pages: { 'pages/index': { component: 'index' } },
+    pages: {
+      'pages/index': { component: 'index' },
+      'pages/workout': { component: 'workout' },
+    },
   });
   assert.ok(readFileSync(new URL(manifest.icon.slice(1), source)).length > 0);
 });
