@@ -8,6 +8,16 @@ Se elige Notify for Xiaomi como instalador del RPK y puente Android de `system.i
 
 La producción y la distribución pública quedan fuera del alcance aprobado. El AAR queda fuera del repositorio, de CI y de las publicaciones. Se mantiene la interfaz `BandLink` y la aplicación del proyecto sigue sin solicitar `INTERNET`. Las acciones reales de #33 requieren una decisión posterior que autorice el canal para ese uso, además de la confirmación de la serie vigente, el control de revisiones antiguas y la protección frente a duplicados. Root, LSPosed, firmware especial, aplicaciones modificadas y Bluetooth directo siguen descartados. [Acciones en Hevy](https://github.com/DavidCOAlmagro/hevy-band-remote/issues/33)
 
+**Excepción propuesta para la prueba física de la #34 (pendiente de aprobación del propietario).** Notify puede ejecutar acciones reales sobre Hevy únicamente durante la [prueba física de la #34](https://github.com/DavidCOAlmagro/hevy-band-remote/issues/34), con estas condiciones:
+
+- Un entrenamiento de prueba desechable en Hevy, con al menos 3 series del mismo ejercicio.
+- El propietario está presente, opera el móvil y la Band, y puede parar la prueba en cualquier momento.
+- La acción se limita a completar la serie vigente, con confirmación en la pulsera, revisión comprobada y una sola ejecución por pulsación.
+- El APK y el RPK de la prueba son copias privadas con el AAR de Notify, sin distribución y fuera de Git. Los comentarios de la #34 no incluyen datos personales, capturas ni identificadores.
+- La excepción termina con la prueba. Una nueva ronda o cualquier otro uso requiere una decisión nueva.
+
+La producción, el uso diario en entrenamientos reales y la distribución pública siguen fuera del alcance, y también la licencia del AAR y la revisión de seguridad indicadas más abajo. La [#108](https://github.com/DavidCOAlmagro/hevy-band-remote/pull/108) debe estar fusionada y haber pasado la revisión de seguridad antes de empezar.
+
 ## Evidencia física
 
 | Ensayo | Resultado y alcance |
