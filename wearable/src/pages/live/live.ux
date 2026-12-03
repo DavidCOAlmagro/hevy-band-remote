@@ -6,6 +6,12 @@
     <text class="series" if="{{series}}">{{series}}</text>
     <text class="detail" if="{{detail}}">{{detail}}</text>
     <text class="message" if="{{message}}">{{message}}</text>
+    <text class="status" if="{{status}}">{{status}}</text>
+    <input class="{{mainClass}}" if="{{mainShow}}" type="button" value="{{mainLabel}}" disabled="{{!mainEnabled}}" @click="tapMain" />
+    <div class="pair" if="{{pairShow}}">
+      <input class="{{leftClass}}" if="{{leftShow}}" type="button" value="{{leftLabel}}" disabled="{{!leftEnabled}}" @click="tapLeft" />
+      <input class="{{rightClass}}" if="{{rightShow}}" type="button" value="{{rightLabel}}" disabled="{{!rightEnabled}}" @click="tapRight" />
+    </div>
   </div>
 </template>
 
@@ -15,7 +21,12 @@ import { createWorkoutScreen } from '../../common/workout-screen.js'
 
 export default {
   private: {
-    title: '', countdown: '', exercise: '', series: '', detail: '', message: ''
+    title: '', countdown: '', exercise: '', series: '', detail: '', message: '', status: '',
+    rev: null, sid: null,
+    mainShow: false, mainLabel: '', mainEnabled: false, mainAction: '', mainClass: 'button wide',
+    pairShow: false,
+    leftShow: false, leftLabel: '', leftEnabled: false, leftAction: '', leftClass: 'button half',
+    rightShow: false, rightLabel: '', rightEnabled: false, rightAction: '', rightClass: 'button half'
   },
 
   onInit() {
@@ -28,6 +39,13 @@ export default {
       },
       schedule: (callback, delay) => setTimeout(callback, delay),
       cancel: timer => clearTimeout(timer),
+      vibrate: mode => {
+        try {
+          require('@system.vibrator').vibrate({ mode })
+        } catch (error) {
+          // No buzz is not an error.
+        }
+      },
       onChange: view => {
         this.title = view.title
         this.countdown = view.countdown
@@ -35,6 +53,26 @@ export default {
         this.series = view.series
         this.detail = view.detail
         this.message = view.message
+        this.status = view.status
+        this.rev = view.rev
+        this.sid = view.sid
+        const { main, left, right } = view.buttons
+        this.mainShow = main !== null
+        this.mainLabel = main ? main.label : ''
+        this.mainEnabled = main ? main.enabled : false
+        this.mainAction = main ? main.action : ''
+        this.mainClass = main && !main.enabled ? 'button wide off' : 'button wide'
+        this.pairShow = left !== null || right !== null
+        this.leftShow = left !== null
+        this.leftLabel = left ? left.label : ''
+        this.leftEnabled = left ? left.enabled : false
+        this.leftAction = left ? left.action : ''
+        this.leftClass = left && !left.enabled ? 'button half off' : 'button half'
+        this.rightShow = right !== null
+        this.rightLabel = right ? right.label : ''
+        this.rightEnabled = right ? right.enabled : false
+        this.rightAction = right ? right.action : ''
+        this.rightClass = right && !right.enabled ? 'button half off' : 'button half'
       }
     })
     this.screen.start()
@@ -50,6 +88,19 @@ export default {
 
   onDestroy() {
     if (this.screen) this.screen.destroy()
+  },
+
+  // Each tap carries the revision and session that were on screen.
+  tapMain() {
+    if (this.screen) this.screen.tap(this.mainAction, this.rev, this.sid)
+  },
+
+  tapLeft() {
+    if (this.screen) this.screen.tap(this.leftAction, this.rev, this.sid)
+  },
+
+  tapRight() {
+    if (this.screen) this.screen.tap(this.rightAction, this.rev, this.sid)
   }
 }
 </script>
@@ -64,7 +115,7 @@ export default {
   background-color: #000000;
 }
 
-.title, .countdown, .exercise, .series, .detail, .message {
+.title, .countdown, .exercise, .series, .detail, .message, .status {
   width: 172px;
   text-align: center;
   margin-top: 8px;
@@ -108,5 +159,40 @@ export default {
   lines: 2;
   text-overflow: ellipsis;
   color: #d7e8ff;
+}
+.status {
+  height: 26px;
+  font-size: 17px;
+  color: #ffffff;
+}
+
+.pair {
+  width: 172px;
+  height: 60px;
+  margin-top: 8px;
+  flex-direction: row;
+  justify-content: space-between;
+}
+
+.button {
+  height: 60px;
+  font-size: 20px;
+  border-radius: 30px;
+  background-color: #d7e8ff;
+  color: #101820;
+}
+
+.wide {
+  width: 172px;
+  margin-top: 8px;
+}
+
+.half {
+  width: 82px;
+}
+
+.off {
+  background-color: #2f3e50;
+  color: #8a97a6;
 }
 </style>

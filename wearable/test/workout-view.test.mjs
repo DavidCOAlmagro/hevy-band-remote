@@ -90,11 +90,75 @@ test('every view fits the 212x520 screen with its buttons', () => {
 test('the page uses the same heights and fits the width of the screen', () => {
   const page = readFileSync(new URL('../src/pages/live/live.ux', import.meta.url), 'utf8');
   const css = page.slice(page.indexOf('<style>'));
-  for (const name of ['title', 'countdown', 'exercise', 'series', 'detail', 'message']) {
+  for (const name of ['title', 'countdown', 'exercise', 'series', 'detail', 'message', 'status']) {
     const rule = css.match(new RegExp('(?:^|\\n)\\.' + name + '\\s*\\{([^}]*)\\}'));
     assert.ok(rule, name);
     assert.equal(Number(rule[1].match(/height:\s*(\d+)px/)[1]), HEIGHTS[name], name);
   }
   const shared = css.match(/\.title, [^{]*\{([^}]*)\}/)[1];
   assert.ok(Number(shared.match(/width:\s*(\d+)px/)[1]) <= SCREEN.width - 2 * 20);
+});
+
+test('the buttons are only the announced actions, in fixed places', () => {
+  const inSet = buildView(link('connected', set()));
+  assert.deepEqual(inSet.buttons.main, { action: 'complete_set', label: 'Completar', enabled: true });
+  assert.equal(inSet.buttons.left, null);
+  assert.equal(inSet.buttons.right, null);
+
+  const resting = buildView(link('connected', rest(), 100000));
+  assert.deepEqual(resting.buttons.main, { action: 'skip_rest', label: 'Omitir', enabled: true });
+  assert.equal(resting.buttons.left.action, 'rest_minus');
+  assert.equal(resting.buttons.right.action, 'rest_plus');
+
+  // The phone announces only skip: no ±15 s buttons, even in the rest phase.
+  const onlySkip = buildView(link('connected', rest({ actions: ['skip_rest'] }), 100000));
+  assert.equal(onlySkip.buttons.left, null);
+  assert.equal(onlySkip.buttons.right, null);
+  // A set with no announced action (for example a locked phone) shows no button at all.
+  const none = buildView(link('connected', set({ actions: [] })));
+  assert.deepEqual(none.buttons, { main: null, left: null, right: null });
+  // An action of the other phase is never drawn, even if announced by mistake.
+  const wrong = buildView(link('connected', set({ actions: ['skip_rest', 'rest_plus'] })));
+  assert.deepEqual(wrong.buttons, { main: null, left: null, right: null });
+  assert.deepEqual(wrong.actions, []);
+});
+
+test('no button exists in the views without a workout', () => {
+  for (const snapshot of [
+    link('connected', { phase: 'none', rev: 1, actions: [] }),
+    link('connected', { phase: 'unknown_format', rev: 1, actions: [] }),
+    link('disconnected'), link('connecting'), link('connected', null),
+  ]) {
+    assert.deepEqual(buildView(snapshot).buttons, { main: null, left: null, right: null });
+  }
+});
+
+test('buttons are off while a command is on its way and the status says so', () => {
+  for (const commandStatus of ['pending', 'accepted']) {
+    const view = buildView({ ...link('connected', set()), commandStatus });
+    assert.equal(view.buttons.main.enabled, false, commandStatus);
+    assert.equal(view.status, 'Enviando…');
+  }
+  assert.equal(buildView({ ...link('connected', set()), commandStatus: 'idle' }).buttons.main.enabled, true);
+});
+
+test('the outcome of a command has its own text, and can be hidden', () => {
+  const texts = { confirmed: 'Hecho', unconfirmed: 'Sin confirmar', rejected: 'Rechazado', failed: 'Error', timeout: 'Error' };
+  for (const [commandStatus, text] of Object.entries(texts)) {
+    const snapshot = { ...link('connected', set()), commandStatus };
+    assert.equal(buildView(snapshot).status, text);
+    assert.equal(buildView(snapshot, { showResult: false }).status, '');
+    assert.equal(buildView(snapshot).buttons.main.enabled, true);
+  }
+});
+
+test('the page draws the buttons at least 60 px tall inside the screen width', () => {
+  const page = readFileSync(new URL('../src/pages/live/live.ux', import.meta.url), 'utf8');
+  const css = page.slice(page.indexOf('<style>'));
+  const rule = name => css.match(new RegExp('(?:^|\\n)\\.' + name + '\\s*\\{([^}]*)\\}'))[1];
+  assert.ok(Number(rule('button').match(/height:\s*(\d+)px/)[1]) >= 60);
+  assert.equal(Number(rule('status').match(/height:\s*(\d+)px/)[1]), HEIGHTS.status);
+  assert.equal(Number(rule('wide').match(/width:\s*(\d+)px/)[1]), 172);
+  // Two half buttons and the gap that remains fit in the same 172 px.
+  assert.ok(2 * Number(rule('half').match(/width:\s*(\d+)px/)[1]) <= 172);
 });
