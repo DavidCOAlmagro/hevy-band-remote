@@ -30,20 +30,53 @@ function detailText(state) {
   return ''
 }
 
-const EMPTY = { exercise: '', series: '', detail: '', countdown: '', actions: [] }
+const PHASE_ACTIONS = {
+  set: ['complete_set'],
+  rest: ['skip_rest', 'rest_plus', 'rest_minus'],
+}
+
+const NO_BUTTONS = { main: null, left: null, right: null }
+const EMPTY = {
+  exercise: '', series: '', detail: '', countdown: '', status: '', actions: [], buttons: NO_BUTTONS, rev: null, sid: null,
+}
+
+// What the screen says about the last command. Only while it is recent (the controller decides).
+const STATUS = {
+  pending: 'Enviando…', accepted: 'Enviando…', confirmed: 'Hecho', unconfirmed: 'Sin confirmar',
+  rejected: 'Rechazado', failed: 'Error', timeout: 'Error',
+}
+
+export const FINAL_STATUSES = ['confirmed', 'unconfirmed', 'rejected', 'failed', 'timeout']
+
+const LABELS = {
+  complete_set: 'Completar', skip_rest: 'Omitir', rest_minus: '−15 s', rest_plus: '+15 s',
+}
+
+// Fixed places on the screen: "main" is the wide button, "left" and "right" share the row below.
+const PLACE = { complete_set: 'main', skip_rest: 'main', rest_minus: 'left', rest_plus: 'right' }
+
+// One button per announced action and nothing else. All are off while a command is on its way.
+function buttonsFor(actions, busy) {
+  const buttons = { main: null, left: null, right: null }
+  for (const action of actions) {
+    if (PLACE[action]) buttons[PLACE[action]] = { action, label: LABELS[action], enabled: !busy }
+  }
+  return buttons
+}
 
 // kind: no_channel, disconnected, connecting, syncing, none, unknown, set, rest.
 function view(kind, title, fields = {}) {
-  return { ...EMPTY, kind, title, message: '', ...fields }
+  return { ...EMPTY, buttons: { ...NO_BUTTONS }, kind, title, message: '', ...fields }
 }
 
 // snapshot: from createProtocolClient().snapshot(). hasChannel: false when this install has no
 // way to talk to the phone. sendFailed: the last transmission to the phone failed.
-export function buildView(snapshot, { hasChannel = true, sendFailed = false } = {}) {
+// showResult: show the outcome of the last command (the controller hides it after a few seconds).
+export function buildView(snapshot, { hasChannel = true, sendFailed = false, showResult = true } = {}) {
   if (!hasChannel) {
     return view('no_channel', 'Sin canal', { message: 'Esta instalación no puede hablar con el móvil' })
   }
-  const { connection, state, remainingMs } = snapshot
+  const { connection, sid, state, remainingMs, commandStatus } = snapshot
   if (connection === 'disconnected') {
     return view('disconnected', 'Sin conexión', {
       message: sendFailed ? 'Envío fallido. Se reintenta' : 'Abre Hevy en el móvil',
@@ -52,15 +85,24 @@ export function buildView(snapshot, { hasChannel = true, sendFailed = false } = 
   if (connection === 'connecting') return view('connecting', 'Conectando…')
   if (!state) return view('syncing', 'Actualizando…')
 
-  // Only actions the phone announced are offered (protocol rule 9).
-  const actions = state.actions.slice()
+  // Only actions the phone announced are offered (protocol rule 9), and only those that belong
+  // to the phase on screen.
+  const actions = state.actions.filter(action => (PHASE_ACTIONS[state.phase] ?? []).includes(action))
+  const busy = commandStatus === 'pending' || commandStatus === 'accepted'
+  const shared = {
+    actions,
+    buttons: buttonsFor(actions, busy),
+    rev: state.rev,
+    sid,
+    status: busy || showResult ? STATUS[commandStatus] ?? '' : '',
+  }
   switch (state.phase) {
     case 'set':
       return view('set', 'Serie', {
         exercise: clip(state.exercise, MAX_EXERCISE),
         series: seriesText(state),
         detail: detailText(state),
-        actions,
+        ...shared,
       })
     case 'rest':
       return view('rest', 'Descanso', {
@@ -68,7 +110,7 @@ export function buildView(snapshot, { hasChannel = true, sendFailed = false } = 
         exercise: clip(state.exercise, MAX_EXERCISE),
         series: state.set ? 'Siguiente: ' + seriesText(state) : '',
         detail: detailText(state),
-        actions,
+        ...shared,
       })
     case 'unknown_format':
       return view('unknown', 'Formato no reconocido', { message: 'Usa Hevy en el móvil' })
