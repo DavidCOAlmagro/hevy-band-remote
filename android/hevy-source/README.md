@@ -101,4 +101,9 @@ inválidos, las dobles confirmaciones, la cancelación y el seguimiento
 del resultado. El efecto en Hevy con el móvil bloqueado se verifica en
 [#15](https://github.com/DavidCOAlmagro/hevy-band-remote/issues/15).
 
+`WorkoutParserCriteriaTest` ([#36](https://github.com/DavidCOAlmagro/hevy-band-remote/issues/36))
+comprueba el valor esperado de cada fixture y que 6000 entradas aleatorias
+(árboles mutados y basura) nunca lanzan excepciones: un formato no reconocido
+devuelve `null`, el estado seguro.
+
 [API del listener](https://developer.android.com/reference/android/service/notification/NotificationListenerService) · [Campos de notificación](https://developer.android.com/reference/android/app/Notification) · [Tipos de PendingIntent](https://developer.android.com/reference/android/app/PendingIntent) · [RemoteViews.apply()](https://developer.android.com/reference/android/widget/RemoteViews#apply(android.content.Context,%20android.view.ViewGroup))
