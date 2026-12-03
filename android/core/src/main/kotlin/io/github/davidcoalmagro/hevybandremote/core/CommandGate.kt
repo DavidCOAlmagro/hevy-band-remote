@@ -45,7 +45,12 @@ class CommandGate(
     }
 
     @Synchronized
-    fun receive(command: Command, locked: Boolean = false): Decision {
+    fun receive(
+        command: Command,
+        locked: Boolean = false,
+        // Last check, asked only when everything else passes: can the executor still do this action?
+        isAvailable: (ProtocolAction) -> Boolean = { true },
+    ): Decision {
         val now = nowMs()
         val expired = expireAt(now)
         if (command.sid != current.sid) {
@@ -64,6 +69,7 @@ class CommandGate(
             command.action !in current.actions -> AckReason.UNAVAILABLE
             current.phase == Phase.SET && command.action != ProtocolAction.COMPLETE_SET -> AckReason.UNAVAILABLE
             current.phase == Phase.REST && command.action == ProtocolAction.COMPLETE_SET -> AckReason.UNAVAILABLE
+            !isAvailable(command.action) -> AckReason.UNAVAILABLE
             else -> null
         }
         if (reason != null) {
