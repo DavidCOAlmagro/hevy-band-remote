@@ -20,6 +20,7 @@ class HevyNotificationListenerService : NotificationListenerService() {
             monotonicMillis = SystemClock::elapsedRealtime,
             wallTime = Instant::now,
             schedule = { delay, run -> handler.postDelayed({ run() }, delay) },
+            hevyPresent = { connected?.hasHevyWorkoutNotification() == true },
         )
 
         fun snapshotJson(): String = capture.snapshotJson()
@@ -70,6 +71,12 @@ class HevyNotificationListenerService : NotificationListenerService() {
         if (connected !== this) return
         connected = null
         manualActions.observe(null)
+    }
+
+    private fun hasHevyWorkoutNotification(): Boolean = try {
+        activeNotifications?.any { it.isHevyWorkout() } == true
+    } catch (_: RuntimeException) {
+        false
     }
 
     private fun readCurrentWorkout(): CurrentWorkout? = try {

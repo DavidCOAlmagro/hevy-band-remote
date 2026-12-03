@@ -77,7 +77,13 @@ class WorkoutTracker(private val nowMs: () -> Long) {
         return change
     }
 
-    /** A new session starts again at revision 1 with a clean view. */
+    /** A new session starts again at revision 1. What Hevy shows right now is kept. */
+    @Synchronized
+    fun newSession() {
+        revision = BigInteger.ONE
+    }
+
+    /** Forget everything, including what Hevy shows. */
     @Synchronized
     fun reset() {
         revision = BigInteger.ONE

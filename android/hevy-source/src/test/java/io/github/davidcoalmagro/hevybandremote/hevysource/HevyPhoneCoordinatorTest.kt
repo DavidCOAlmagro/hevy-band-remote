@@ -103,15 +103,23 @@ class HevyPhoneCoordinatorTest {
     }
 
     @Test
-    fun failsWithoutSendingWhenTheNotificationIsNoLongerReadable() {
+    fun aWithdrawnActionIsRejectedAsUnavailableAndNothingIsSent() {
         val rig = Rig(set)
         val state = rig.start()
         rig.current = null
-        rig.transmit(state.command("w-3"))
-        val acks = rig.replies().filterIsInstance<Ack>()
-        assertEquals(AckStatus.ACCEPTED, acks.first().status)
-        assertEquals(AckStatus.FAILED, acks.last().status)
+        val command = state.command("w-3")
+        rig.transmit(command)
+        val replies = rig.replies()
+        val acks = replies.filterIsInstance<Ack>()
+        assertEquals(listOf(AckStatus.REJECTED), acks.map { it.status })
+        assertEquals(AckReason.UNAVAILABLE, acks.single().reason)
+        // The band also learns that nothing can be done now.
+        assertEquals(Phase.NONE, replies.filterIsInstance<State>().last().phase)
+        // The same message again gets the same answer and is never sent to Hevy.
+        rig.transmit(command)
+        assertEquals(AckReason.UNAVAILABLE, rig.replies().filterIsInstance<Ack>().single().reason)
         assertTrue(rig.sends.isEmpty())
+        assertEquals(0, rig.sendAttempts)
     }
 
     @Test
@@ -148,7 +156,139 @@ class HevyPhoneCoordinatorTest {
         assertTrue(rig.sends.isEmpty())
     }
 
-    private fun State.command(id: String) = Command(id, sid, rev, ProtocolAction.COMPLETE_SET)
+    private fun State.command(id: String, action: ProtocolAction = ProtocolAction.COMPLETE_SET) =
+        Command(id, sid, rev, action)
+
+    private fun setReading(n: Int, total: Int = 60) = set.copy(
+        target = set.target.copy(setNumber = n, setTotal = total, setDescription = "Serie $n/$total - 77 kg x 13 reps"),
+    )
+
+    private fun restReading(next: Int, seconds: Int = 154, total: Int = 60) = rest.copy(
+        target = rest.target.copy(
+            setNumber = next,
+            setTotal = total,
+            setDescription = "Siguiente: Serie $next de $total (77 kg x 13 reps)",
+        ),
+        remainingSeconds = seconds,
+    )
+
+    @Test
+    fun theStateCarriesWeightRepsAndTheRestCountdown() {
+        val inSet = Rig(set).start()
+        assertEquals("77 kg", inSet.weight)
+        assertEquals("13", inSet.reps)
+        assertEquals(null, inSet.rest)
+
+        val resting = Rig(rest).start()
+        assertEquals(Phase.REST, resting.phase)
+        assertEquals(
+            setOf(ProtocolAction.SKIP_REST, ProtocolAction.REST_PLUS, ProtocolAction.REST_MINUS),
+            resting.actions,
+        )
+        assertEquals(3.toBigInteger(), resting.set)
+        assertEquals("77 kg", resting.weight)
+        assertEquals(154_000.toBigInteger(), resting.rest?.remainingMs)
+    }
+
+    @Test
+    fun skipRestRunsOnceAndConfirmsWhenHevyLeavesTheRest() {
+        val rig = Rig(rest)
+        val state = rig.start()
+        rig.transmit(state.command("w-3", ProtocolAction.SKIP_REST))
+        assertEquals(AckStatus.ACCEPTED, (rig.replies().single() as Ack).status)
+        assertEquals(listOf(ManualHevyAction.SKIP_REST), rig.sends)
+        rig.advanceBy(300)
+        rig.update(setReading(3, 8))
+        val replies = rig.replies()
+        assertEquals(AckStatus.CONFIRMED, replies.filterIsInstance<Ack>().single().status)
+        assertEquals(Phase.SET, replies.filterIsInstance<State>().single().phase)
+        assertEquals(1, rig.sends.size)
+    }
+
+    @Test
+    fun restAdjustmentsConfirmOnlyWhenTheTimerMovesByFifteenSeconds() {
+        for ((action, hevyAction, seconds) in listOf(
+            Triple(ProtocolAction.REST_PLUS, ManualHevyAction.ADD_REST, 169),
+            Triple(ProtocolAction.REST_MINUS, ManualHevyAction.SUBTRACT_REST, 139),
+        )) {
+            val rig = Rig(rest)
+            val state = rig.start()
+            rig.transmit(state.command("w-3", action))
+            assertEquals(AckStatus.ACCEPTED, (rig.replies().single() as Ack).status)
+            rig.advanceBy(1_000)
+            rig.update(restReading(3, seconds, total = 8))
+            val replies = rig.replies()
+            assertEquals(AckStatus.CONFIRMED, replies.filterIsInstance<Ack>().single().status)
+            // Same revision, but a fresh state with the corrected countdown.
+            val fresh = replies.filterIsInstance<State>().single()
+            assertEquals(state.rev, fresh.rev)
+            assertEquals(seconds * 1_000L, fresh.rest?.remainingMs?.toLong())
+            assertEquals(listOf(hevyAction), rig.sends)
+        }
+    }
+
+    @Test
+    fun anAdjustmentWithoutTheExpectedChangeIsUnconfirmedAndNeverRepeated() {
+        val rig = Rig(rest)
+        val state = rig.start()
+        rig.transmit(state.command("w-3", ProtocolAction.REST_PLUS))
+        rig.replies()
+        rig.advanceBy(3_000)
+        assertEquals(AckStatus.UNCONFIRMED, (rig.replies().filterIsInstance<Ack>().single()).status)
+        assertEquals(1, rig.sendAttempts)
+    }
+
+    @Test
+    fun anActionOfTheOtherPhaseIsRejectedBeforeReachingHevy() {
+        val resting = Rig(rest)
+        val restState = resting.start()
+        resting.transmit(restState.command("w-3", ProtocolAction.COMPLETE_SET))
+        assertEquals(AckReason.UNAVAILABLE, (resting.replies().single() as Ack).reason)
+        val inSet = Rig(set)
+        val setState = inSet.start()
+        inSet.transmit(setState.command("w-3", ProtocolAction.SKIP_REST))
+        assertEquals(AckReason.UNAVAILABLE, (inSet.replies().single() as Ack).reason)
+        assertEquals(0, resting.sendAttempts + inSet.sendAttempts)
+    }
+
+    @Test
+    fun anUnreadableHevyNotificationIsAnnouncedAsUnknownFormat() {
+        val rig = Rig(set)
+        rig.start()
+        rig.hevyPresent = true
+        rig.update(null)
+        val unknown = rig.replies().filterIsInstance<State>().single()
+        assertEquals(Phase.UNKNOWN_FORMAT, unknown.phase)
+        assertTrue(unknown.actions.isEmpty())
+        rig.transmit(unknown.command("w-3"))
+        assertEquals(AckReason.UNKNOWN_FORMAT, (rig.replies().single() as Ack).reason)
+        assertEquals(0, rig.sendAttempts)
+    }
+
+    @Test
+    fun fiftyDoubleTapsAndFiftyReplaysSendExactlyFiftyCompletions() {
+        val rig = Rig(setReading(1))
+        var state = rig.start()
+        var id = 2
+        repeat(50) { round ->
+            val tap = state.command("w-${++id}")
+            rig.transmit(tap) // the tap
+            rig.transmit(tap) // the same message arriving twice
+            rig.transmit(state.command("w-${++id}")) // a second tap while the first is in flight
+            val acks = rig.replies().filterIsInstance<Ack>()
+            assertEquals(AckStatus.ACCEPTED, acks[0].status)
+            assertTrue(acks.drop(2).all { it.reason == AckReason.BUSY })
+            assertEquals(round + 1, rig.sends.size)
+            rig.advanceBy(300)
+            rig.update(restReading(round + 2))
+            assertEquals(AckStatus.CONFIRMED, rig.replies().filterIsInstance<Ack>().last().status)
+            rig.advanceBy(2_000)
+            rig.update(setReading(round + 2))
+            state = rig.replies().filterIsInstance<State>().last()
+        }
+        assertEquals(50, rig.sends.size)
+        assertEquals(50, rig.sendAttempts)
+    }
 
     private class Rig(initial: WorkoutReading?, private val failSend: Boolean = false) {
         private data class Job(val dueAt: Long, val run: () -> Unit)
@@ -158,6 +298,7 @@ class HevyPhoneCoordinatorTest {
         private val channel = mutableListOf<ByteArray>()
         val sends = mutableListOf<ManualHevyAction>()
         var sendAttempts = 0
+        var hevyPresent = false
         val timings = mutableListOf<ChannelTiming>()
         var current: CurrentWorkout? = initial?.let(::currentOf)
 
@@ -172,6 +313,7 @@ class HevyPhoneCoordinatorTest {
             monotonicMillis = { uptime },
             wallTime = { Instant.EPOCH.plusMillis(uptime) },
             schedule = { delay, run -> jobs.add(Job(uptime + delay, run)) },
+            hevyPresent = { hevyPresent },
         )
         private val coordinator = HevyPhoneCoordinator(
             executor = executor,

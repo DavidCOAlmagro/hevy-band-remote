@@ -4,14 +4,12 @@ import io.github.davidcoalmagro.hevybandremote.core.AckReason
 import io.github.davidcoalmagro.hevybandremote.core.AckStatus
 import io.github.davidcoalmagro.hevybandremote.core.CommandGate
 import io.github.davidcoalmagro.hevybandremote.core.DecodeResult
-import io.github.davidcoalmagro.hevybandremote.core.Phase
-import io.github.davidcoalmagro.hevybandremote.core.ProtocolAction
 import io.github.davidcoalmagro.hevybandremote.core.ProtocolCodec
 import io.github.davidcoalmagro.hevybandremote.core.ProtocolMessage
 import io.github.davidcoalmagro.hevybandremote.core.ProtocolMessage.Ack
 import io.github.davidcoalmagro.hevybandremote.core.ProtocolMessage.Command
 import io.github.davidcoalmagro.hevybandremote.core.ProtocolMessage.State
-import java.math.BigInteger
+import io.github.davidcoalmagro.hevybandremote.core.WorkoutTracker
 
 /** One timing mark per command, in the clock passed as nowMs (monotonic). Kept in memory by the caller. */
 data class ChannelTiming(
@@ -25,8 +23,9 @@ data class ChannelTiming(
 
 /**
  * Phone side of protocol v1 for the real Hevy workout. It reads the state from the
- * [ManualActionExecutor] and runs "complete set" through it, so the executor keeps its own
- * checks (stale screen, one send per revision, observation of the change).
+ * [ManualActionExecutor] and runs the four allowed actions through it (complete set, skip rest,
+ * rest +15 s and -15 s), so the executor keeps its own checks (stale screen, one send per
+ * revision, observation of the change). `rev` and the state sent come from [WorkoutTracker].
  *
  * The final CONFIRMED ack is only sent when the executor sees the next set in the Hevy
  * notification, never because the transport delivered something.
@@ -42,10 +41,8 @@ class HevyPhoneCoordinator(
 ) {
     private class Session(val sid: String, val gate: CommandGate)
     private data class Pending(val accepted: Ack, val baseline: ManualActionResult?)
-    private data class View(val exercise: String, val set: Int, val sets: Int, val resting: Boolean)
 
-    private var view: View? = null
-    private var revision = BigInteger.ONE
+    private val tracker = WorkoutTracker(nowMs)
     private var sessionSequence = 0L
     private var messageSequence = 0
     private var session: Session? = null
@@ -75,15 +72,9 @@ class HevyPhoneCoordinator(
     }
 
     private fun onScreen(screen: ManualActionScreen) {
-        val target = screen.target
-        val next = target?.let { View(it.exercise, it.setNumber, it.setTotal, it.resting) }
-        val changed = next != view
+        val change = tracker.observe(screen.toObservation())
         val active = session
-        if (changed) {
-            view = next
-            revision += BigInteger.ONE
-            active?.gate?.updateState(snapshot(active.sid))
-        }
+        if (change != WorkoutTracker.Change.NONE) active?.gate?.updateState(snapshot(active.sid))
 
         val request = pending
         val result = screen.results.firstOrNull()
@@ -103,7 +94,7 @@ class HevyPhoneCoordinator(
                     active.gate.failed(request.accepted)?.let(::finish)
             }
         }
-        if (changed && active != null && session === active) sendState(active)
+        if (change != WorkoutTracker.Change.NONE && active != null && session === active) sendState(active)
     }
 
     private fun receiveMessage(message: ProtocolMessage) {
@@ -132,7 +123,7 @@ class HevyPhoneCoordinator(
     private fun openSession(ref: String) {
         val sid = (++sessionSequence).toString(16).padStart(8, '0')
         messageSequence = 0
-        revision = BigInteger.ONE
+        tracker.newSession()
         pending = null
         session = Session(sid, CommandGate(snapshot(sid), nowMs, ::nextPhoneId))
         sendMessage(ProtocolMessage.Welcome(nextPhoneId(), sid, ref))
@@ -140,11 +131,12 @@ class HevyPhoneCoordinator(
 
     private fun receiveCommand(active: Session, command: Command) {
         timing(command.id, ChannelTiming.Event.RECEIVED)
-        val decision = active.gate.receive(command)
+        val decision = active.gate.receive(command, isAvailable = { executor.canPrepare(it.toManualAction()) })
         decision.expiredAck?.let(::finish)
         if (session !== active) return
         val accepted = decision.ack
-        if (decision.dispatch == null) {
+        val dispatch = decision.dispatch
+        if (dispatch == null) {
             if (accepted.status == AckStatus.UNCONFIRMED && pending?.accepted?.ref == command.id) {
                 finish(accepted)
             } else {
@@ -153,12 +145,13 @@ class HevyPhoneCoordinator(
                     timing(command.id, ChannelTiming.Event.FINAL, accepted.status)
                 }
             }
-            if (session === active) decision.state?.let(::sendMessage)
+            // A stale or rejected command gets a fresh state, with the rest time left right now.
+            if (session === active && decision.state != null) sendState(active)
             return
         }
 
-        // The gate only accepts complete_set during a set, so this is the single action sent.
-        val confirmation = executor.prepare(ManualHevyAction.COMPLETE_SET)
+        // The gate checked the phase and asked the executor, so this is the single action sent.
+        val confirmation = executor.prepare(dispatch.action.toManualAction())
         val request = Pending(accepted, newestResult)
         sendMessage(accepted)
         timing(command.id, ChannelTiming.Event.ACCEPTED, accepted.status)
@@ -192,25 +185,7 @@ class HevyPhoneCoordinator(
 
     private fun sendState(active: Session) = sendMessage(snapshot(active.sid, nextPhoneId()))
 
-    // In rest phase no action is announced and the countdown is left out: this proof of
-    // concept only completes sets.
-    private fun snapshot(sid: String, id: String = "p-0"): State {
-        val current = view
-        return State(
-            id = id,
-            sid = sid,
-            rev = revision,
-            phase = when {
-                current == null -> Phase.NONE
-                current.resting -> Phase.REST
-                else -> Phase.SET
-            },
-            actions = if (current != null && !current.resting) setOf(ProtocolAction.COMPLETE_SET) else emptySet(),
-            exercise = current?.exercise,
-            set = current?.set?.toBigInteger(),
-            sets = current?.sets?.toBigInteger(),
-        )
-    }
+    private fun snapshot(sid: String, id: String = "p-0"): State = tracker.snapshot(sid, id)
 
     private fun sendMessage(message: ProtocolMessage) = send(ProtocolCodec.encode(message))
 
