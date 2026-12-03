@@ -92,9 +92,9 @@ internal fun fixtureWorkout(name: String): WorkoutReading? = fixture(name).let {
     readWorkout("test", it.actions, it.expanded, 0)
 }
 
-private data class WorkoutFixture(val actions: List<CapturedAction?>?, val expanded: JSONObject?)
+internal data class WorkoutFixture(val actions: List<CapturedAction?>?, val expanded: JSONObject?)
 
-private fun fixture(name: String): WorkoutFixture {
+internal fun fixture(name: String): WorkoutFixture {
     val resource = checkNotNull(ManualWorkoutNotificationTest::class.java.getResourceAsStream("/poc1/$name.json"))
     val json = resource.bufferedReader(Charsets.UTF_8).use { JSONObject(it.readText()) }
     val actions = json.optJSONArray("actions")?.let { list ->
