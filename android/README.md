@@ -6,6 +6,7 @@ El proyecto Gradle contiene tres módulos. Su papel se describe en la [arquitect
   admisión de comandos con duplicados, `busy` y la ventana de 3 s (`CommandGate`) y
   `WorkoutTracker`, que lleva `rev` (solo sube con ejercicio, serie, fase o acciones) y
   construye el estado con la cuenta atrás corregida. Se prueba con `./gradlew :core:test`.
+- `band-link` es Kotlin puro: la interfaz `BandLink`, el controlador de reconexión y un enlace simulado. No incluye el adaptador de Xiaomi.
 - `hevy-source` es una biblioteca Android que depende de `core`.
 - `app` ensambla el APK y depende de los otros dos módulos.
 

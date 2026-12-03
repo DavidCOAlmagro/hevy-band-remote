@@ -29,5 +29,6 @@ kotlin {
 dependencies {
     implementation(project(":core"))
     implementation(project(":hevy-source"))
+    implementation(project(":band-link"))
     testImplementation("junit:junit:4.13.2")
 }

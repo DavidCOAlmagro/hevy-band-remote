@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "hevy-band-remote"
-include(":core", ":hevy-source", ":app")
+include(":core", ":band-link", ":hevy-source", ":app")
