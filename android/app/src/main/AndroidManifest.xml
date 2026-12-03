@@ -1,7 +1,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Only to know whether these apps are installed. Not a permission. -->
+    <queries>
+        <package android:name="com.hevy" />
+        <package android:name="com.xiaomi.wearable" />
+        <package android:name="com.mi.health" />
+    </queries>
     <application android:name=".HevyRemoteApplication" android:label="Hevy Remote">
         <activity
-            android:name=".CaptureActivity"
+            android:name=".StatusActivity"
             android:exported="true"
             android:theme="@android:style/Theme.Material.Light.NoActionBar">
             <intent-filter>
@@ -9,6 +15,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".CaptureActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
         <service
             android:name="io.github.davidcoalmagro.hevybandremote.hevysource.HevyNotificationListenerService"
             android:exported="false"

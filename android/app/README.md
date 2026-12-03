@@ -66,6 +66,17 @@ temporal y compara el archivo byte a byte con el JSON original en UTF-8.
 tras borrarlos, la instantánea es `[]`. También comprueba que el listener
 sigue clasificando los cambios de una notificación activa.
 
+## Pantalla de estado
+
+`StatusActivity` es ahora la pantalla de inicio. Lista lo que falta para funcionar (acceso a
+notificaciones, Hevy, Mi Fitness, pulsera, app de la pulsera y entrenamiento) con un texto por
+estado y, cuando hay arreglo, un botón al ajuste o a la tienda. Las herramientas de captura de las
+pruebas están en un botón al final. La lógica es `setup/SetupChecklist`, que se prueba con
+entradas inventadas (`SetupChecklistTest`, con Robolectric, ya usado en `hevy-source`). El
+manifiesto declara `<queries>` solo para saber si Hevy y Mi Fitness están instaladas. Un
+estado de la pulsera «no incluye el canal» es normal en este repositorio:
+ver [band-link](../band-link/README.md).
+
 Estas pruebas se ejecutan en JVM. La interacción con el selector del
 sistema queda pendiente de verificación en Android.
 
