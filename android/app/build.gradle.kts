@@ -16,6 +16,10 @@ android {
         versionName = "0.0.1"
     }
 
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -29,5 +33,7 @@ kotlin {
 dependencies {
     implementation(project(":core"))
     implementation(project(":hevy-source"))
+    implementation(project(":band-link"))
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.18.1")
 }

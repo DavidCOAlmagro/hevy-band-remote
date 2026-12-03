@@ -25,6 +25,10 @@ data class ManualActionScreen(
     val target: ManualWorkoutTarget?,
     val canConfirm: Boolean,
     val results: List<ManualActionResult>,
+    // Rest time left as Hevy last showed it, in seconds. Only while resting.
+    val remainingSeconds: Int? = null,
+    // Hevy shows a workout notification that this app cannot read (other version or language).
+    val unknownFormat: Boolean = false,
 )
 
 class ManualActionConfirmation internal constructor(
@@ -40,6 +44,7 @@ class ManualActionExecutor internal constructor(
     private val monotonicMillis: () -> Long,
     private val wallTime: () -> Instant,
     private val schedule: (Long, () -> Unit) -> Unit,
+    private val hevyPresent: () -> Boolean = { false },
 ) {
     private class Request(val action: ManualHevyAction, val revision: Long, val dueAt: Long) {
         var before: WorkoutReading? = null
@@ -69,14 +74,17 @@ class ManualActionExecutor internal constructor(
         observers.remove(observer)
     }
 
-    fun prepare(action: ManualHevyAction): ManualActionConfirmation? {
+    /** Re-reads the notification and says whether [action] could be confirmed right now. */
+    internal fun canPrepare(action: ManualHevyAction): Boolean {
         refresh()
+        val target = reading?.target ?: return false
+        return action in target.actions && canConfirm()
+    }
+
+    fun prepare(action: ManualHevyAction): ManualActionConfirmation? {
+        if (!canPrepare(action)) return null
         val target = reading?.target ?: return null
-        return if (action in target.actions && canConfirm()) {
-            ManualActionConfirmation(action, target, revision, ++confirmationId)
-        } else {
-            null
-        }
+        return ManualActionConfirmation(action, target, revision, ++confirmationId)
     }
 
     fun confirm(confirmation: ManualActionConfirmation, delayed: Boolean) {
@@ -250,7 +258,13 @@ class ManualActionExecutor internal constructor(
         observers.toList().forEach { it(state) }
     }
 
-    private fun screen() = ManualActionScreen(reading?.target, canConfirm(), results.toList())
+    private fun screen() = ManualActionScreen(
+        reading?.target,
+        canConfirm(),
+        results.toList(),
+        reading?.remainingSeconds,
+        reading == null && hevyPresent(),
+    )
 
     private companion object {
         const val DELAY_MILLIS = 10_000L

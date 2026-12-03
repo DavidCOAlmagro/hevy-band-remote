@@ -90,6 +90,20 @@ metadatos sin enviar acciones.
   historial manual guarda hasta ocho resultados en memoria con acción,
   fecha y hora y, si hay un cambio compatible, el tiempo de observación.
 
+## Móvil del protocolo v1
+
+`HevyPhoneCoordinator` es el lado móvil del [protocolo](../../protocol/README.md). Lee la pantalla
+del `ManualActionExecutor` y ejecuta, por él, las cuatro acciones de G1: completar serie, saltar
+descanso y ±15 s. El estado (con peso, repeticiones y cuenta atrás) y la revisión los construye
+`WorkoutTracker`, en `core`.
+
+- Antes de aceptar un comando se pregunta al ejecutor (`canPrepare`), que relee la notificación:
+  si la acción ya no está, la respuesta es `rejected` con `unavailable` y no se envía nada.
+- Si Hevy muestra un aviso de entrenamiento que no se puede leer, el estado es `unknown_format`
+  y se rechaza todo comando. Sin aviso, `none`.
+- No hay reintentos: un envío fallido da `failed` y uno sin cambio observado en 3 s da `unconfirmed`.
+- `confirmed` solo se envía cuando el ejecutor observa el cambio esperado en Hevy.
+
 ## Pruebas
 
 Desde `android/`, ejecuta `./gradlew test assembleDebug` según el

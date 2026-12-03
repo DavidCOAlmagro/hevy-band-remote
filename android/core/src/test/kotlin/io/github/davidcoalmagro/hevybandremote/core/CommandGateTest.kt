@@ -22,6 +22,29 @@ class CommandGateTest {
     private fun command(n: Int) = Command("w-$n", session, BigInteger.ONE, ProtocolAction.COMPLETE_SET)
 
     @Test
+    fun anActionTheExecutorCannotDoIsRejectedAsUnavailableAndRemembered() {
+        var asked = 0
+        val rejected = gate.receive(command(7), isAvailable = { asked++; false })
+        assertNull(rejected.dispatch)
+        assertEquals(AckStatus.REJECTED, rejected.ack.status)
+        assertEquals(AckReason.UNAVAILABLE, rejected.ack.reason)
+        // The same message again is answered from memory and the executor is not asked again.
+        val replay = gate.receive(command(7), isAvailable = { asked++; true })
+        assertNull(replay.dispatch)
+        assertEquals(AckReason.UNAVAILABLE, replay.ack.reason)
+        assertEquals(1, asked)
+        // A new message once the executor can do it goes through, and only once.
+        assertEquals(command(8), gate.receive(command(8), isAvailable = { true }).dispatch)
+    }
+
+    @Test
+    fun theExecutorIsNotAskedWhenTheCommandIsAlreadyRejectedForAnotherReason() {
+        val stale = Command("w-9", session, BigInteger.TEN, ProtocolAction.COMPLETE_SET)
+        gate.receive(stale, isAvailable = { error("must not be asked for a stale command") })
+        gate.receive(command(10), locked = true, isAvailable = { error("must not be asked while locked") })
+    }
+
+    @Test
     fun duplicateAtEveryStageDispatchesOnlyOnce() {
         val command = command(1)
         val dispatched = mutableListOf<Command>()
