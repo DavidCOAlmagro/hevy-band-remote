@@ -65,6 +65,25 @@ confirmar por segunda vez no envía otro comando.
 Las pruebas ejecutan el cliente real con un móvil simulado y distinguen el
 ACK inicial de la confirmación final. La pantalla local se puede probar con el RPK de ensayo. El canal con datos reales sigue pendiente.
 
+## Pantalla de entrenamiento (MVP)
+
+`pages/live` es ahora la entrada de la app (la sonda sigue en `pages/index`; para repetirla, pon
+`router.entry` en `pages/index`). Solo muestra; los botones llegan en la
+[#41](https://github.com/DavidCOAlmagro/hevy-band-remote/issues/41).
+
+- `src/common/workout-view.js` convierte la instantánea del protocolo en una de ocho vistas: sin
+  canal, desconectado, conectando, actualizando, sin entrenamiento, formato desconocido, serie y
+  descanso. Recorta el ejercicio a 26 caracteres con «…» y muestra peso y repeticiones, solo
+  repeticiones o el tiempo previsto. Cada vista cabe en 212×520 con sus botones (lo comprueba
+  `workout-view.test.mjs`).
+- `src/common/workout-screen.js` une el cliente del protocolo con la vista. La cuenta atrás del
+  descanso corre con el reloj local y se corrige con cada `state`. Con la pantalla oculta no hay
+  temporizadores; al mostrarla pide un estado nuevo. Si se pierde el enlace, reintenta cada 5 s
+  (10 s si nadie contesta al saludo) mientras se ve.
+- `src/common/channel.js` es la única pieza que sabe cómo llegar al móvil. Esta compilación pública no
+  declara `system.interconnect`, así que devuelve «sin canal» y la pantalla lo dice. Una compilación
+  privada la sustituye por `poc/notify-hevy/vela/channel.js` y añade esa capacidad a su manifiesto.
+
 ## Prueba de pantalla en la Band
 
 Abre **Serie simulada** en la sonda. La pantalla empieza en **Press banca**,

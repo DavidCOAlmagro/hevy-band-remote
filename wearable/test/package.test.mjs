@@ -22,8 +22,9 @@ test('manifest targets the 212 px watch screen with only local capabilities and 
   assert.equal(manifest.config.background, undefined);
   assert.deepEqual(manifest.permissions ?? [], []);
   assert.deepEqual(manifest.router, {
-    entry: 'pages/index',
+    entry: 'pages/live',
     pages: {
+      'pages/live': { component: 'live' },
       'pages/index': { component: 'index' },
       'pages/workout': { component: 'workout' },
     },
