@@ -16,6 +16,7 @@ automáticas usan solo lecturas falsas.
 | Pantalla de la Band con conexión real | `wearable/src/common/workout-live.js` | Sí (pruebas Node) |
 | Pegamento con la biblioteca de Notify | `android/NotifyBridge.kt` | No: necesita el AAR |
 | Página Vela que usa Interconnect | `vela/live.ux` | No: necesita `@system.interconnect` |
+| Canal de la pantalla de entrenamiento (MVP) | `vela/channel.js` | No: sustituye a `wearable/src/common/channel.js` y necesita `@system.interconnect` |
 
 El coordinador usa `ManualActionExecutor`: confirma la serie vigente, rechaza una
 pantalla vieja, envía una sola vez y observa el cambio en la notificación de Hevy. El

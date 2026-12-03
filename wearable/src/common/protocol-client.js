@@ -219,5 +219,10 @@ export function createProtocolClient({ send, now, schedule, cancel, onChange = (
     changed()
   }
 
-  return { connect, disconnect, setVisible, receive, command, snapshot }
+  // Asks the phone for a fresh full state, for example when the screen is shown again.
+  function refresh() {
+    if (connection === 'connected') requestState()
+  }
+
+  return { connect, disconnect, setVisible, receive, command, snapshot, refresh }
 }
