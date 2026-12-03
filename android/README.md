@@ -2,7 +2,10 @@
 
 El proyecto Gradle contiene tres módulos. Su papel se describe en la [arquitectura](../docs/architecture/ARCHITECTURE.md).
 
-- `core` es un módulo Kotlin/JVM con una prueba mínima.
+- `core` es un módulo Kotlin/JVM sin Android: codec del protocolo v1 (`ProtocolCodec`),
+  admisión de comandos con duplicados, `busy` y la ventana de 3 s (`CommandGate`) y
+  `WorkoutTracker`, que lleva `rev` (solo sube con ejercicio, serie, fase o acciones) y
+  construye el estado con la cuenta atrás corregida. Se prueba con `./gradlew :core:test`.
 - `hevy-source` es una biblioteca Android que depende de `core`.
 - `app` ensambla el APK y depende de los otros dos módulos.
 
