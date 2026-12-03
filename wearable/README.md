@@ -68,7 +68,7 @@ ACK inicial de la confirmación final. La pantalla local se puede probar con el 
 ## Pantalla de entrenamiento (MVP)
 
 `pages/live` es ahora la entrada de la app (la sonda sigue en `pages/index`; para repetirla, pon
-`router.entry` en `pages/index`). Solo muestra; los botones llegan en la
+`router.entry` en `pages/index`). Los botones son de la
 [#41](https://github.com/DavidCOAlmagro/hevy-band-remote/issues/41).
 
 - `src/common/workout-view.js` convierte la instantánea del protocolo en una de ocho vistas: sin
@@ -83,6 +83,17 @@ ACK inicial de la confirmación final. La pantalla local se puede probar con el 
 - `src/common/channel.js` es la única pieza que sabe cómo llegar al móvil. Esta compilación pública no
   declara `system.interconnect`, así que devuelve «sin canal» y la pantalla lo dice. Una compilación
   privada la sustituye por `poc/notify-hevy/vela/channel.js` y añade esa capacidad a su manifiesto.
+
+### Botones y confirmación (#41)
+
+- Solo se dibujan las acciones que el móvil anuncia y que corresponden a la fase: **Completar** en
+  la serie; **Omitir**, **−15 s** y **+15 s** en el descanso. Miden al menos 60 px de alto.
+- Cada toque lleva la revisión y la sesión que se veían. Si el móvil ya cambió, no se envía nada y
+  se redibuja. Con un comando en camino los botones se apagan y la pantalla dice «Enviando…».
+- Al terminar (Hecho, Sin confirmar, Rechazado o Error) hay una vibración corta y el texto
+  desaparece a los 3 s. Si la vibración falla, el resultado se muestra igual.
+- Los comandos no se reenvían solos; el cliente ya limita a uno en vuelo y 1,5 s entre toques.
+  `workout-screen.test.mjs` simula 50 dobles toques y comprueba que salen 50 comandos como mucho.
 
 ## Prueba de pantalla en la Band
 
