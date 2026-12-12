@@ -8,6 +8,8 @@ limitado por el [ADR-0002](../../docs/adr/0002-canal-pulsera.md) a ensayos priva
 este puente** (con un entrenamiento de prueba desechable). Hasta entonces las pruebas
 automáticas usan solo lecturas falsas.
 
+Para compilar la versión privada del móvil y la pulsera, ver [COMPILAR.md](COMPILAR.md).
+
 ## Qué hay
 
 | Pieza | Dónde | Se compila en CI |
@@ -15,6 +17,7 @@ automáticas usan solo lecturas falsas.
 | Coordinador del móvil con datos reales de Hevy | `android/hevy-source/.../HevyPhoneCoordinator.kt` | Sí |
 | Pantalla de la Band con conexión real | `wearable/src/common/workout-live.js` | Sí (pruebas Node) |
 | Pegamento con la biblioteca de Notify | `android/NotifyBridge.kt` | No: necesita el AAR |
+| Adaptador `BandLink` sobre Notify (el que usa la app con `BandChannel`) | `android/NotifyBandLink.kt`, `WearableTransport.kt`, `PrivateHevyApplication.kt` | No: necesita el AAR. Su prueba (`android/test/`) usa un transporte falso |
 | Página Vela que usa Interconnect | `vela/live.ux` | No: necesita `@system.interconnect` |
 | Canal de la pantalla de entrenamiento (MVP) | `vela/channel.js` | No: sustituye a `wearable/src/common/channel.js` y necesita `@system.interconnect` |
 
