@@ -14,7 +14,7 @@ El esqueleto todavía carece de pantalla y de integraciones. El SDK de Xiaomi se
 
 ## Compilar y ejecutar las pruebas
 
-Usa JDK 17 o 21 y deja un JDK 17 disponible para el toolchain de Gradle. El SDK de Android debe tener la plataforma API 35 y Build Tools 35.0.0. Indica dónde está el SDK con `ANDROID_HOME` o con `sdk.dir` en `android/local.properties`.
+Usa JDK 17 o 21 y deja un JDK 17 disponible para el toolchain de Gradle. El SDK de Android debe tener la plataforma API 35 y Build Tools 36.0.0. Indica dónde está el SDK con `ANDROID_HOME` o con `sdk.dir` en `android/local.properties`.
 
 Desde `android/` en Linux o macOS:
 
