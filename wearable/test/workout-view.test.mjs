@@ -120,6 +120,13 @@ test('the page uses the same heights and fits the width of the screen', () => {
   assert.ok(Number(shared.match(/width:\s*(\d+)px/)[1]) <= SCREEN.width - 2 * 20);
 });
 
+test('the rows of buttons are always on the page, because Vela misplaces a row that comes back', () => {
+  const page = readFileSync(new URL('../src/pages/live/live.ux', import.meta.url), 'utf8');
+  const rows = page.slice(0, page.indexOf('<script>')).match(/<div class="(?:row|{{\w+RowClass}})"[^>]*>/g);
+  assert.equal(rows.length, 3);
+  for (const row of rows) assert.doesNotMatch(row, /\bif=/);
+});
+
 test('the buttons are only the announced actions, in fixed places', () => {
   const inSet = buildView(link('connected', set()));
   assert.deepEqual(inSet.buttons.main, { action: 'complete_set', label: 'Completar', enabled: true });

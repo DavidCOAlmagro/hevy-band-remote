@@ -7,11 +7,11 @@
     <text class="detail" if="{{workout}}">{{detail}}</text>
     <text class="message" if="{{!workout}}">{{message}}</text>
     <text class="{{statusClass}}" if="{{workout}}">{{status}}</text>
-    <div class="row" if="{{firstRow}}">
+    <div class="{{firstRowClass}}">
       <input class="{{mainClass}}" if="{{mainShow}}" type="button" value="{{mainLabel}}" disabled="{{!mainEnabled}}" @click="tapMain" />
       <input class="button wide soft" if="{{asking}}" type="button" value="Cancelar" @click="cancelConfirmation" />
     </div>
-    <div class="row" if="{{workout}}">
+    <div class="{{secondRowClass}}">
       <input class="button wide go" if="{{asking}}" type="button" value="Confirmar" @click="confirm" />
       <input class="{{leftClass}}" if="{{leftShow}}" type="button" value="{{leftLabel}}" disabled="{{!leftEnabled}}" @click="tapLeft" />
       <input class="{{rightClass}}" if="{{rightShow}}" type="button" value="{{rightLabel}}" disabled="{{!rightEnabled}}" @click="tapRight" />
@@ -31,7 +31,9 @@ export default {
   private: {
     title: '', countdown: '', exercise: '', series: '', detail: '', message: '', status: '',
     // Set, confirm and rest keep the room of every line, so the buttons never move.
-    workout: false, firstRow: false, resting: false, asking: false,
+    // The rows have no `if`: Vela puts a row that comes back at the top of the screen (seen in the emulator).
+    firstRowClass: 'row closed', secondRowClass: 'row closed',
+    workout: false, resting: false, asking: false,
     titleClass: 'title', statusClass: 'status',
     rev: null, sid: null,
     mainShow: false, mainLabel: '', mainEnabled: false, mainAction: '', mainClass: 'button wide go',
@@ -69,7 +71,8 @@ export default {
         this.sid = view.sid
         this.workout = ['set', 'confirm', 'rest'].includes(view.kind)
         this.resting = view.kind === 'rest'
-        this.firstRow = this.workout && !this.resting
+        this.firstRowClass = this.workout && !this.resting ? 'row' : 'row closed'
+        this.secondRowClass = this.workout ? 'row' : 'row closed'
         this.asking = view.kind === 'confirm'
         this.titleClass = this.workout ? 'title ' + view.kind + '-title' : 'title'
         this.statusClass = view.tone ? 'status ' + view.tone : 'status'
@@ -245,6 +248,11 @@ export default {
   margin-top: 8px;
   flex-direction: row;
   justify-content: space-between;
+}
+
+.closed {
+  height: 0px;
+  margin-top: 0px;
 }
 
 .button {
