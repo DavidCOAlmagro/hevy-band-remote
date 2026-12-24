@@ -127,7 +127,7 @@ test('the rows of buttons are always on the page, because Vela misplaces a row t
   for (const row of rows) assert.doesNotMatch(row, /\bif=/);
 });
 
-test('the buttons are boxes with one class that has its own colour, because the band ignores the colour of an input', () => {
+test('the buttons are boxes with one class that has its own colour, because Vela documents none for an input', () => {
   const page = readFileSync(new URL('../src/pages/live/live.ux', import.meta.url), 'utf8');
   assert.doesNotMatch(page, /<input\b/);
   const css = page.slice(page.indexOf('<style>'));

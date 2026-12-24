@@ -259,8 +259,8 @@ export default {
   margin-top: 0px;
 }
 
-/* Boxes with text, not input buttons: the real band ignores background-color on an input and paints it
-   blue (the emulator does not). One class per box, with everything in it. */
+/* Buttons are boxes with text: the Vela docs list no background-color for an input. One class per box.
+   The dark blue greys look blue in photos of the band (the app icon does too). */
 .wide-go, .wide-rest, .wide-soft, .wide-exit, .wide-off, .half-soft, .half-off {
   width: 172px;
   height: 60px;
