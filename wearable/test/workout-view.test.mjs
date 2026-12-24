@@ -127,6 +127,17 @@ test('the rows of buttons are always on the page, because Vela misplaces a row t
   for (const row of rows) assert.doesNotMatch(row, /\bif=/);
 });
 
+test('the buttons are boxes with one class that has its own colour, because the band ignores the colour of an input', () => {
+  const page = readFileSync(new URL('../src/pages/live/live.ux', import.meta.url), 'utf8');
+  assert.doesNotMatch(page, /<input\b/);
+  const css = page.slice(page.indexOf('<style>'));
+  const names = new Set(page.match(/\b(?:wide|half)-[a-z]+/g));
+  assert.equal(names.size, 7);
+  for (const name of names) assert.match(css, new RegExp('\\.' + name + '(?:, [^{]*)? \\{\\s*background-color: #'), name);
+  // A box has no "disabled" of its own.
+  for (const key of ['main', 'left', 'right', 'skip']) assert.ok(page.includes('this.screen && this.' + key + 'Enabled'), key);
+});
+
 test('the buttons are only the announced actions, in fixed places', () => {
   const inSet = buildView(link('connected', set()));
   assert.deepEqual(inSet.buttons.main, { action: 'complete_set', label: 'Completar', enabled: true });
@@ -185,9 +196,12 @@ test('the page draws the buttons at least 60 px tall inside the screen width', (
   const page = readFileSync(new URL('../src/pages/live/live.ux', import.meta.url), 'utf8');
   const css = page.slice(page.indexOf('<style>'));
   const rule = name => css.match(new RegExp('(?:^|\\n)\\.' + name + '\\s*\\{([^}]*)\\}'))[1];
-  assert.ok(Number(rule('button').match(/height:\s*(\d+)px/)[1]) >= 60);
+  // The first rule is shared by every button; the second one makes the half ones narrower.
+  const [, names, box] = css.match(/\n(\.wide-go, [^{]*) \{([^}]*)\}/);
+  assert.deepEqual(names.split(', ').map(name => name.slice(1)).sort(), [...new Set(page.match(/\b(?:wide|half)-[a-z]+/g))].sort());
+  assert.ok(Number(box.match(/height:\s*(\d+)px/)[1]) >= 60);
   assert.equal(Number(rule('status').match(/height:\s*(\d+)px/)[1]), HEIGHTS.status);
-  assert.equal(Number(rule('wide').match(/width:\s*(\d+)px/)[1]), 172);
+  assert.equal(Number(box.match(/width:\s*(\d+)px/)[1]), 172);
   // Two half buttons and the gap that remains fit in the same 172 px.
-  assert.ok(2 * Number(rule('half').match(/width:\s*(\d+)px/)[1]) <= 172);
+  assert.ok(2 * Number(rule('half-soft, .half-off').match(/width:\s*(\d+)px/)[1]) <= 172);
 });

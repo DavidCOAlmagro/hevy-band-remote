@@ -8,17 +8,17 @@
     <text class="message" if="{{!workout}}">{{message}}</text>
     <text class="{{statusClass}}" if="{{workout}}">{{status}}</text>
     <div class="{{firstRowClass}}">
-      <input class="{{mainClass}}" if="{{mainShow}}" type="button" value="{{mainLabel}}" disabled="{{!mainEnabled}}" @click="tapMain" />
-      <input class="button wide soft" if="{{asking}}" type="button" value="Cancelar" @click="cancelConfirmation" />
+      <div class="{{mainClass}}" if="{{mainShow}}" @click="tapMain"><text class="{{mainText}}">{{mainLabel}}</text></div>
+      <div class="wide-soft" if="{{asking}}" @click="cancelConfirmation"><text class="on-soft">Cancelar</text></div>
     </div>
     <div class="{{secondRowClass}}">
-      <input class="button wide go" if="{{asking}}" type="button" value="Confirmar" @click="confirm" />
-      <input class="{{leftClass}}" if="{{leftShow}}" type="button" value="{{leftLabel}}" disabled="{{!leftEnabled}}" @click="tapLeft" />
-      <input class="{{rightClass}}" if="{{rightShow}}" type="button" value="{{rightLabel}}" disabled="{{!rightEnabled}}" @click="tapRight" />
+      <div class="wide-go" if="{{asking}}" @click="confirm"><text class="on-go">Confirmar</text></div>
+      <div class="{{leftClass}}" if="{{leftShow}}" @click="tapLeft"><text class="{{leftText}}">{{leftLabel}}</text></div>
+      <div class="{{rightClass}}" if="{{rightShow}}" @click="tapRight"><text class="{{rightText}}">{{rightLabel}}</text></div>
     </div>
     <div class="row">
-      <input class="{{skipClass}}" if="{{skipShow}}" type="button" value="{{skipLabel}}" disabled="{{!skipEnabled}}" @click="tapSkip" />
-      <input class="button wide exit" if="{{!skipShow}}" type="button" value="Salir" @click="exit" />
+      <div class="{{skipClass}}" if="{{skipShow}}" @click="tapSkip"><text class="{{skipText}}">{{skipLabel}}</text></div>
+      <div class="wide-exit" if="{{!skipShow}}" @click="exit"><text class="on-exit">Salir</text></div>
     </div>
   </div>
 </template>
@@ -36,10 +36,10 @@ export default {
     workout: false, resting: false, asking: false,
     titleClass: 'title', statusClass: 'status',
     rev: null, sid: null,
-    mainShow: false, mainLabel: '', mainEnabled: false, mainAction: '', mainClass: 'button wide go',
-    leftShow: false, leftLabel: '', leftEnabled: false, leftAction: '', leftClass: 'button half soft',
-    rightShow: false, rightLabel: '', rightEnabled: false, rightAction: '', rightClass: 'button half soft',
-    skipShow: false, skipLabel: '', skipEnabled: false, skipAction: '', skipClass: 'button wide rest'
+    mainShow: false, mainLabel: '', mainEnabled: false, mainAction: '', mainClass: 'wide-go', mainText: 'on-go',
+    leftShow: false, leftLabel: '', leftEnabled: false, leftAction: '', leftClass: 'half-soft', leftText: 'on-soft',
+    rightShow: false, rightLabel: '', rightEnabled: false, rightAction: '', rightClass: 'half-soft', rightText: 'on-soft',
+    skipShow: false, skipLabel: '', skipEnabled: false, skipAction: '', skipClass: 'wide-rest', skipText: 'on-rest'
   },
 
   onInit() {
@@ -81,23 +81,27 @@ export default {
         this.mainLabel = main ? main.label : ''
         this.mainEnabled = main ? main.enabled : false
         this.mainAction = main ? main.action : ''
-        this.mainClass = main && !main.enabled ? 'button wide off' : 'button wide go'
+        this.mainClass = main && !main.enabled ? 'wide-off' : 'wide-go'
+        this.mainText = main && !main.enabled ? 'on-off' : 'on-go'
         this.leftShow = left !== null
         this.leftLabel = left ? left.label : ''
         this.leftEnabled = left ? left.enabled : false
         this.leftAction = left ? left.action : ''
-        this.leftClass = left && !left.enabled ? 'button half off' : 'button half soft'
+        this.leftClass = left && !left.enabled ? 'half-off' : 'half-soft'
+        this.leftText = left && !left.enabled ? 'on-off' : 'on-soft'
         this.rightShow = right !== null
         this.rightLabel = right ? right.label : ''
         this.rightEnabled = right ? right.enabled : false
         this.rightAction = right ? right.action : ''
-        this.rightClass = right && !right.enabled ? 'button half off' : 'button half soft'
+        this.rightClass = right && !right.enabled ? 'half-off' : 'half-soft'
+        this.rightText = right && !right.enabled ? 'on-off' : 'on-soft'
         if (this.skipShow && !skip) this.restEndedAt = Date.now()
         this.skipShow = skip !== null
         this.skipLabel = skip ? skip.label : ''
         this.skipEnabled = skip ? skip.enabled : false
         this.skipAction = skip ? skip.action : ''
-        this.skipClass = skip && !skip.enabled ? 'button wide off' : 'button wide rest'
+        this.skipClass = skip && !skip.enabled ? 'wide-off' : 'wide-rest'
+        this.skipText = skip && !skip.enabled ? 'on-off' : 'on-rest'
       }
     })
     this.screen.start()
@@ -117,19 +121,19 @@ export default {
 
   // Each tap carries the revision and session that were on screen.
   tapMain() {
-    if (this.screen) this.screen.tap(this.mainAction, this.rev, this.sid)
+    if (this.screen && this.mainEnabled) this.screen.tap(this.mainAction, this.rev, this.sid)
   },
 
   tapLeft() {
-    if (this.screen) this.screen.tap(this.leftAction, this.rev, this.sid)
+    if (this.screen && this.leftEnabled) this.screen.tap(this.leftAction, this.rev, this.sid)
   },
 
   tapRight() {
-    if (this.screen) this.screen.tap(this.rightAction, this.rev, this.sid)
+    if (this.screen && this.rightEnabled) this.screen.tap(this.rightAction, this.rev, this.sid)
   },
 
   tapSkip() {
-    if (this.screen) this.screen.tap(this.skipAction, this.rev, this.sid)
+    if (this.screen && this.skipEnabled) this.screen.tap(this.skipAction, this.rev, this.sid)
   },
 
   cancelConfirmation() {
@@ -255,42 +259,62 @@ export default {
   margin-top: 0px;
 }
 
-.button {
-  height: 60px;
-  font-size: 20px;
-  border-radius: 30px;
-}
-
-.wide {
+/* Boxes with text, not input buttons: the real band ignores background-color on an input and paints it
+   blue (the emulator does not). One class per box, with everything in it. */
+.wide-go, .wide-rest, .wide-soft, .wide-exit, .wide-off, .half-soft, .half-off {
   width: 172px;
+  height: 60px;
+  border-radius: 30px;
+  align-items: center;
+  justify-content: center;
 }
 
-.half {
+.half-soft, .half-off {
   width: 82px;
 }
 
-.go {
+.wide-go {
   background-color: #4be08a;
+}
+
+.wide-rest {
+  background-color: #ffc35c;
+}
+
+.wide-soft, .half-soft {
+  background-color: #2a3d52;
+}
+
+.wide-exit {
+  background-color: #171e26;
+}
+
+.wide-off, .half-off {
+  background-color: #222c37;
+}
+
+.on-go, .on-rest, .on-soft, .on-exit, .on-off {
+  font-size: 20px;
+  text-align: center;
+}
+
+.on-go {
   color: #04210f;
 }
 
-.rest {
-  background-color: #ffc35c;
+.on-rest {
   color: #2b1a00;
 }
 
-.soft {
-  background-color: #2a3d52;
+.on-soft {
   color: #e4eefa;
 }
 
-.exit {
-  background-color: #171e26;
+.on-exit {
   color: #b4c4d6;
 }
 
-.off {
-  background-color: #222c37;
+.on-off {
   color: #8a97a6;
 }
 </style>
