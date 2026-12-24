@@ -17,14 +17,15 @@ export function formatClock(ms) {
   return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
 }
 
+// "2 de 8", or just "2" if the total is unknown.
 function seriesText(state) {
   if (!Number.isInteger(state.set)) return ''
-  return 'Serie ' + state.set + (Number.isInteger(state.sets) ? ' de ' + state.sets : '')
+  return state.set + (Number.isInteger(state.sets) ? ' de ' + state.sets : '')
 }
 
 // What the set is planned to be: weight and reps, only reps, or a time.
 function detailText(state) {
-  if (state.weight && state.reps) return state.weight + ' × ' + state.reps + ' reps'
+  if (state.weight && state.reps) return state.weight + ' × ' + state.reps
   if (state.reps) return state.reps + ' reps'
   if (Number.isInteger(state.durationMs)) return formatClock(state.durationMs) + ' previsto'
   return ''
@@ -35,9 +36,9 @@ const PHASE_ACTIONS = {
   rest: ['skip_rest', 'rest_plus', 'rest_minus'],
 }
 
-const NO_BUTTONS = { main: null, left: null, right: null }
+const NO_BUTTONS = { main: null, left: null, right: null, skip: null }
 const EMPTY = {
-  exercise: '', series: '', detail: '', countdown: '', status: '', actions: [], buttons: NO_BUTTONS, rev: null, sid: null,
+  exercise: '', series: '', detail: '', countdown: '', status: '', tone: '', actions: [], buttons: NO_BUTTONS, rev: null, sid: null,
 }
 
 // What the screen says about the last command. Only while it is recent (the controller decides).
@@ -46,25 +47,28 @@ const STATUS = {
   rejected: 'Rechazado', failed: 'Error', timeout: 'Error',
 }
 
+const TONES = { confirmed: 'good', unconfirmed: 'warn', rejected: 'bad', failed: 'bad', timeout: 'bad' }
+
 export const FINAL_STATUSES = ['confirmed', 'unconfirmed', 'rejected', 'failed', 'timeout']
 
 const LABELS = {
   complete_set: 'Completar', skip_rest: 'Omitir', rest_minus: '−15 s', rest_plus: '+15 s',
 }
 
-// Fixed places on the screen: "main" is the wide button, "left" and "right" share the row below.
-const PLACE = { complete_set: 'main', skip_rest: 'main', rest_minus: 'left', rest_plus: 'right' }
+// Fixed places on the screen: "main" is the wide button of a set, "left" and "right" share the row
+// below, and "skip" takes the last row, where the other views have "Salir".
+const PLACE = { complete_set: 'main', skip_rest: 'skip', rest_minus: 'left', rest_plus: 'right' }
 
 // One button per announced action and nothing else. All are off while a command is on its way.
 function buttonsFor(actions, busy) {
-  const buttons = { main: null, left: null, right: null }
+  const buttons = { ...NO_BUTTONS }
   for (const action of actions) {
     if (PLACE[action]) buttons[PLACE[action]] = { action, label: LABELS[action], enabled: !busy }
   }
   return buttons
 }
 
-// kind: no_channel, disconnected, connecting, syncing, none, unknown, set, rest.
+// kind: no_channel, disconnected, connecting, syncing, none, unknown, set, confirm, rest.
 function view(kind, title, fields = {}) {
   return { ...EMPTY, buttons: { ...NO_BUTTONS }, kind, title, message: '', ...fields }
 }
@@ -72,18 +76,23 @@ function view(kind, title, fields = {}) {
 // snapshot: from createProtocolClient().snapshot(). hasChannel: false when this install has no
 // way to talk to the phone. sendFailed: the last transmission to the phone failed.
 // showResult: show the outcome of the last command (the controller hides it after a few seconds).
-export function buildView(snapshot, { hasChannel = true, sendFailed = false, showResult = true } = {}) {
+// notice: a text of the screen itself that takes the place of that outcome.
+export function buildView(snapshot, { hasChannel = true, sendFailed = false, showResult = true, notice = '' } = {}) {
   if (!hasChannel) {
     return view('no_channel', 'Sin canal', { message: 'Esta instalación no puede hablar con el móvil' })
   }
   const { connection, sid, state, remainingMs, commandStatus } = snapshot
   if (connection === 'disconnected') {
     return view('disconnected', 'Sin conexión', {
-      message: sendFailed ? 'Envío fallido. Se reintenta' : 'Abre Hevy en el móvil',
+      message: sendFailed ? 'Envío fallido. Se reintenta' : 'Empieza un entreno en Hevy. Se reintenta sola',
     })
   }
-  if (connection === 'connecting') return view('connecting', 'Conectando…')
-  if (!state) return view('syncing', 'Actualizando…')
+  if (connection === 'connecting') {
+    // The phone only opens the channel while Hevy shows a workout.
+    return view('connecting', 'Conectando…', { message: 'Empieza un entreno en Hevy y espera' })
+  }
+  // After a doubtful result the state is asked for again, but the result has to be seen.
+  if (!state) return view('syncing', 'Actualizando…', { message: showResult ? STATUS[commandStatus] ?? '' : '' })
 
   // Only actions the phone announced are offered (protocol rule 9), and only those that belong
   // to the phase on screen.
@@ -94,13 +103,14 @@ export function buildView(snapshot, { hasChannel = true, sendFailed = false, sho
     buttons: buttonsFor(actions, busy),
     rev: state.rev,
     sid,
-    status: busy || showResult ? STATUS[commandStatus] ?? '' : '',
+    status: busy ? STATUS[commandStatus] : showResult ? notice || (STATUS[commandStatus] ?? '') : '',
+    tone: busy || !showResult ? '' : notice ? 'warn' : TONES[commandStatus] ?? '',
   }
   switch (state.phase) {
     case 'set':
       return view('set', 'Serie', {
         exercise: clip(state.exercise, MAX_EXERCISE),
-        series: seriesText(state),
+        series: state.set ? 'Serie ' + seriesText(state) : '',
         detail: detailText(state),
         ...shared,
       })
@@ -108,37 +118,48 @@ export function buildView(snapshot, { hasChannel = true, sendFailed = false, sho
       return view('rest', 'Descanso', {
         countdown: remainingMs === null ? '' : formatClock(remainingMs),
         exercise: clip(state.exercise, MAX_EXERCISE),
-        series: state.set ? 'Siguiente: ' + seriesText(state) : '',
+        series: state.set ? 'Luego: ' + seriesText(state) : '',
         detail: detailText(state),
         ...shared,
       })
     case 'unknown_format':
-      return view('unknown', 'Formato no reconocido', { message: 'Usa Hevy en el móvil' })
+      // Hevy offers no "Completar serie" while the set has no values, among other cases.
+      return view('unknown', 'No disponible', { message: 'Pon peso y reps en Hevy, o sigue en el móvil' })
     default:
-      return view('none', 'Sin entrenamiento', { message: 'Empieza uno en Hevy' })
+      return view('none', 'Sin entreno', { message: 'Empieza uno en Hevy' })
   }
+}
+
+// The question before completing a set. presented: { exercise, set, sets } from set-confirmation.js.
+export function buildConfirmView(presented) {
+  return view('confirm', '¿Completar?', {
+    exercise: clip(presented.exercise, MAX_EXERCISE),
+    series: 'Serie ' + seriesText(presented),
+  })
 }
 
 // Height of each element of the page, in px. The page uses the same numbers (the tests check it).
 // A button is at least 60 px tall (RNF-005).
 export const HEIGHTS = {
-  title: 34, exercise: 62, series: 28, detail: 26, countdown: 60, message: 50, status: 26, button: 60, gap: 8,
+  title: 26, exercise: 62, series: 28, detail: 34, countdown: 66, message: 72, status: 26, button: 60, gap: 8,
 }
 
 // Which elements each view shows, top to bottom. Button rows are counted separately.
 const ELEMENTS = {
   no_channel: ['title', 'message'],
   disconnected: ['title', 'message'],
-  connecting: ['title'],
-  syncing: ['title'],
+  connecting: ['title', 'message'],
+  syncing: ['title', 'message'],
   none: ['title', 'message'],
   unknown: ['title', 'message'],
   set: ['title', 'exercise', 'series', 'detail', 'status'],
+  confirm: ['title', 'exercise', 'series', 'detail', 'status'],
   rest: ['title', 'countdown', 'exercise', 'series', 'detail', 'status'],
 }
 
 // Total height of a view with the given number of rows of buttons, to check that it fits the screen.
-// In rest, "skip" takes a row and "-15 s" and "+15 s" share the next one.
+// A set keeps three rows (complete or cancel, confirm, exit) and rest has two, so nothing moves under
+// the finger when the question appears.
 export function layoutHeight(kind, buttonRows = 0) {
   const parts = ELEMENTS[kind].map(name => HEIGHTS[name])
   for (let i = 0; i < buttonRows; i++) parts.push(HEIGHTS.button)

@@ -6,6 +6,9 @@ import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
@@ -35,24 +38,32 @@ class StatusActivity : Activity() {
     private var stopObserving: (() -> Unit)? = null
     private val executor get() = HevyNotificationListenerService.manualActions
     private val screenObserver: (ManualActionScreen) -> Unit = { screen ->
-        workout = when {
+        val next = when {
             screen.target != null -> WorkoutSignal.ACTIVE
             screen.unknownFormat -> WorkoutSignal.UNKNOWN_FORMAT
             else -> WorkoutSignal.NONE
         }
-        render()
+        // A rest publishes every second: drawing again would take the button away from under the finger.
+        if (next != workout) {
+            workout = next
+            render()
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val padding = (16 * resources.displayMetrics.density).toInt()
+        val padding = dp(16)
         headline = TextView(this).apply {
             textSize = 20f
-            setPadding(0, 0, 0, padding)
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(padding, padding, padding, padding)
         }
         rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val captureButton = Button(this).apply {
             setText(R.string.setup_open_capture)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = dp(12) }
             setOnClickListener { startActivity(Intent(this@StatusActivity, CaptureActivity::class.java)) }
         }
         val content = LinearLayout(this).apply {
@@ -63,6 +74,8 @@ class StatusActivity : Activity() {
             addView(captureButton)
         }
         val screen = ScrollView(this).apply {
+            setBackgroundColor(PAGE)
+            clipToPadding = false
             addView(content)
             setOnApplyWindowInsetsListener { view, insets ->
                 val safeArea = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
@@ -77,8 +90,11 @@ class StatusActivity : Activity() {
     override fun onStart() {
         super.onStart()
         stopObserving = BandChannel.observe {
-            channel = it
-            render()
+            // A retry goes back to "connecting" for a moment. Keep the advice and its button on screen.
+            if (it != ChannelStatus.CONNECTING || channel != ChannelStatus.WAITING) {
+                channel = it
+                render()
+            }
         }
         executor.subscribe(screenObserver)
     }
@@ -103,28 +119,46 @@ class StatusActivity : Activity() {
                 notificationAccess = getSystemService(NotificationManager::class.java)
                     ?.isNotificationListenerAccessGranted(listener) == true,
                 hevyInstalled = installed(HEVY),
-                miFitnessInstalled = installed(*MI_FITNESS),
+                notifyInstalled = installed(NOTIFY) || installed("$NOTIFY.huawei"),
                 channel = channel,
                 workout = workout,
             ),
         )
-        headline.setText(if (SetupChecklist.needsAttention(items)) R.string.setup_attention else R.string.setup_ready)
+        val attention = SetupChecklist.needsAttention(items)
+        headline.setText(
+            when {
+                attention -> R.string.setup_attention
+                channel == ChannelStatus.CONNECTING -> R.string.setup_band_connecting
+                workout == WorkoutSignal.ACTIVE -> R.string.setup_training
+                else -> R.string.setup_ready
+            },
+        )
+        headline.setTextColor(Color.WHITE)
+        headline.background = card(if (attention) RED else GREEN)
         rows.removeAllViews()
         items.forEach { rows.addView(row(it)) }
     }
 
     private fun row(item: SetupItem): LinearLayout {
-        val gap = (12 * resources.displayMetrics.density).toInt()
+        val gap = dp(12)
         val title = TextView(this).apply {
             text = "${symbol(item.state)} ${getString(SetupText.title(item.step))}"
             textSize = 17f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(color(item.state))
         }
         val message = TextView(this).apply {
+            textSize = 15f
+            setTextColor(TEXT)
             SetupText.message(item.step, item.state)?.let(::setText)
         }
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, 0, 0, gap)
+            setPadding(dp(16), gap, dp(16), gap)
+            background = card(Color.WHITE)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = gap }
             addView(title)
             addView(message)
             SetupText.action(item.action)?.let { label ->
@@ -134,6 +168,19 @@ class StatusActivity : Activity() {
                 })
             }
         }
+    }
+
+    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+
+    private fun card(fill: Int) = GradientDrawable().apply {
+        setColor(fill)
+        cornerRadius = dp(16).toFloat()
+    }
+
+    private fun color(state: StepState) = when (state) {
+        StepState.OK -> GREEN
+        StepState.MISSING, StepState.PROBLEM, StepState.UNAVAILABLE -> RED
+        StepState.STANDBY, StepState.CONNECTING, StepState.UNKNOWN -> BLUE
     }
 
     // The symbol repeats the state in text, so it never depends on colour alone.
@@ -150,7 +197,7 @@ class StatusActivity : Activity() {
             SetupAction.OPEN_NOTIFICATION_ACCESS -> Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
             SetupAction.INSTALL_HEVY -> store(HEVY)
             SetupAction.OPEN_HEVY -> packageManager.getLaunchIntentForPackage(HEVY)
-            SetupAction.INSTALL_MI_FITNESS -> store(MI_FITNESS.first())
+            SetupAction.INSTALL_NOTIFY -> store(NOTIFY)
             SetupAction.OPEN_BLUETOOTH -> Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
             SetupAction.NONE -> return
         }
@@ -163,19 +210,24 @@ class StatusActivity : Activity() {
 
     private fun store(packageName: String) = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$packageName"))
 
-    private fun installed(vararg packages: String) = packages.any {
-        try {
-            packageManager.getPackageInfo(it, 0)
-            true
-        } catch (_: PackageManager.NameNotFoundException) {
-            false
-        }
+    private fun installed(packageName: String) = try {
+        packageManager.getPackageInfo(packageName, 0)
+        true
+    } catch (_: PackageManager.NameNotFoundException) {
+        false
     }
 
     private companion object {
         const val HEVY = "com.hevy"
 
-        // Mi Fitness global and the Chinese edition (docs/research/FINDINGS.md).
-        val MI_FITNESS = arrayOf("com.xiaomi.wearable", "com.mi.health")
+        // Notify for Xiaomi, the bridge to the band (ADR-0002).
+        const val NOTIFY = "com.mc.xiaomi1"
+
+        // Each one reads well (at least 4.5:1) on white, and white reads well on green and red.
+        val PAGE = Color.rgb(0xEE, 0xF2, 0xF6)
+        val TEXT = Color.rgb(0x33, 0x40, 0x4D)
+        val GREEN = Color.rgb(0x1B, 0x7A, 0x43)
+        val RED = Color.rgb(0xB3, 0x26, 0x1E)
+        val BLUE = Color.rgb(0x2B, 0x5F, 0x9E)
     }
 }

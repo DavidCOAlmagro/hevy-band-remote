@@ -1,16 +1,24 @@
 <template>
   <div class="screen">
-    <text class="title">{{title}}</text>
-    <text class="countdown" if="{{countdown}}">{{countdown}}</text>
-    <text class="exercise" if="{{exercise}}">{{exercise}}</text>
-    <text class="series" if="{{series}}">{{series}}</text>
-    <text class="detail" if="{{detail}}">{{detail}}</text>
-    <text class="message" if="{{message}}">{{message}}</text>
-    <text class="status" if="{{status}}">{{status}}</text>
-    <input class="{{mainClass}}" if="{{mainShow}}" type="button" value="{{mainLabel}}" disabled="{{!mainEnabled}}" @click="tapMain" />
-    <div class="pair" if="{{pairShow}}">
+    <text class="{{titleClass}}">{{title}}</text>
+    <text class="countdown" if="{{resting}}">{{countdown}}</text>
+    <text class="exercise" if="{{workout}}">{{exercise}}</text>
+    <text class="series" if="{{workout}}">{{series}}</text>
+    <text class="detail" if="{{workout}}">{{detail}}</text>
+    <text class="message" if="{{!workout}}">{{message}}</text>
+    <text class="{{statusClass}}" if="{{workout}}">{{status}}</text>
+    <div class="row" if="{{firstRow}}">
+      <input class="{{mainClass}}" if="{{mainShow}}" type="button" value="{{mainLabel}}" disabled="{{!mainEnabled}}" @click="tapMain" />
+      <input class="button wide soft" if="{{asking}}" type="button" value="Cancelar" @click="cancelConfirmation" />
+    </div>
+    <div class="row" if="{{workout}}">
+      <input class="button wide go" if="{{asking}}" type="button" value="Confirmar" @click="confirm" />
       <input class="{{leftClass}}" if="{{leftShow}}" type="button" value="{{leftLabel}}" disabled="{{!leftEnabled}}" @click="tapLeft" />
       <input class="{{rightClass}}" if="{{rightShow}}" type="button" value="{{rightLabel}}" disabled="{{!rightEnabled}}" @click="tapRight" />
+    </div>
+    <div class="row">
+      <input class="{{skipClass}}" if="{{skipShow}}" type="button" value="{{skipLabel}}" disabled="{{!skipEnabled}}" @click="tapSkip" />
+      <input class="button wide exit" if="{{!skipShow}}" type="button" value="Salir" @click="exit" />
     </div>
   </div>
 </template>
@@ -22,11 +30,14 @@ import { createWorkoutScreen } from '../../common/workout-screen.js'
 export default {
   private: {
     title: '', countdown: '', exercise: '', series: '', detail: '', message: '', status: '',
+    // Set, confirm and rest keep the room of every line, so the buttons never move.
+    workout: false, firstRow: false, resting: false, asking: false,
+    titleClass: 'title', statusClass: 'status',
     rev: null, sid: null,
-    mainShow: false, mainLabel: '', mainEnabled: false, mainAction: '', mainClass: 'button wide',
-    pairShow: false,
-    leftShow: false, leftLabel: '', leftEnabled: false, leftAction: '', leftClass: 'button half',
-    rightShow: false, rightLabel: '', rightEnabled: false, rightAction: '', rightClass: 'button half'
+    mainShow: false, mainLabel: '', mainEnabled: false, mainAction: '', mainClass: 'button wide go',
+    leftShow: false, leftLabel: '', leftEnabled: false, leftAction: '', leftClass: 'button half soft',
+    rightShow: false, rightLabel: '', rightEnabled: false, rightAction: '', rightClass: 'button half soft',
+    skipShow: false, skipLabel: '', skipEnabled: false, skipAction: '', skipClass: 'button wide rest'
   },
 
   onInit() {
@@ -56,23 +67,34 @@ export default {
         this.status = view.status
         this.rev = view.rev
         this.sid = view.sid
-        const { main, left, right } = view.buttons
+        this.workout = ['set', 'confirm', 'rest'].includes(view.kind)
+        this.resting = view.kind === 'rest'
+        this.firstRow = this.workout && !this.resting
+        this.asking = view.kind === 'confirm'
+        this.titleClass = this.workout ? 'title ' + view.kind + '-title' : 'title'
+        this.statusClass = view.tone ? 'status ' + view.tone : 'status'
+        const { main, left, right, skip } = view.buttons
         this.mainShow = main !== null
         this.mainLabel = main ? main.label : ''
         this.mainEnabled = main ? main.enabled : false
         this.mainAction = main ? main.action : ''
-        this.mainClass = main && !main.enabled ? 'button wide off' : 'button wide'
-        this.pairShow = left !== null || right !== null
+        this.mainClass = main && !main.enabled ? 'button wide off' : 'button wide go'
         this.leftShow = left !== null
         this.leftLabel = left ? left.label : ''
         this.leftEnabled = left ? left.enabled : false
         this.leftAction = left ? left.action : ''
-        this.leftClass = left && !left.enabled ? 'button half off' : 'button half'
+        this.leftClass = left && !left.enabled ? 'button half off' : 'button half soft'
         this.rightShow = right !== null
         this.rightLabel = right ? right.label : ''
         this.rightEnabled = right ? right.enabled : false
         this.rightAction = right ? right.action : ''
-        this.rightClass = right && !right.enabled ? 'button half off' : 'button half'
+        this.rightClass = right && !right.enabled ? 'button half off' : 'button half soft'
+        if (this.skipShow && !skip) this.restEndedAt = Date.now()
+        this.skipShow = skip !== null
+        this.skipLabel = skip ? skip.label : ''
+        this.skipEnabled = skip ? skip.enabled : false
+        this.skipAction = skip ? skip.action : ''
+        this.skipClass = skip && !skip.enabled ? 'button wide off' : 'button wide rest'
       }
     })
     this.screen.start()
@@ -101,6 +123,24 @@ export default {
 
   tapRight() {
     if (this.screen) this.screen.tap(this.rightAction, this.rev, this.sid)
+  },
+
+  tapSkip() {
+    if (this.screen) this.screen.tap(this.skipAction, this.rev, this.sid)
+  },
+
+  cancelConfirmation() {
+    if (this.screen) this.screen.cancelConfirmation()
+  },
+
+  confirm() {
+    if (this.screen) this.screen.confirm()
+  },
+
+  exit() {
+    // "Salir" takes the place of "Omitir" when the rest ends: a tap meant for it must not close the app.
+    if (Math.abs(Date.now() - (this.restEndedAt || 0)) < 1500) return
+    this.$app.exit()
   }
 }
 </script>
@@ -122,15 +162,29 @@ export default {
 }
 
 .title {
-  height: 34px;
-  font-size: 23px;
+  height: 26px;
+  font-size: 18px;
+  lines: 1;
+  text-overflow: ellipsis;
   color: #ffffff;
 }
 
+.set-title {
+  color: #5ec8ff;
+}
+
+.confirm-title {
+  color: #4be08a;
+}
+
+.rest-title {
+  color: #ffc35c;
+}
+
 .countdown {
-  height: 60px;
+  height: 66px;
   font-size: 48px;
-  color: #ffffff;
+  color: #ffc35c;
 }
 
 .exercise {
@@ -143,30 +197,49 @@ export default {
 
 .series {
   height: 28px;
-  font-size: 19px;
-  color: #d7e8ff;
+  font-size: 18px;
+  lines: 1;
+  text-overflow: ellipsis;
+  color: #b4c4d6;
 }
 
 .detail {
-  height: 26px;
-  font-size: 17px;
-  color: #d7e8ff;
-}
-
-.message {
-  height: 50px;
-  font-size: 17px;
-  lines: 2;
+  height: 34px;
+  font-size: 22px;
+  lines: 1;
   text-overflow: ellipsis;
-  color: #d7e8ff;
-}
-.status {
-  height: 26px;
-  font-size: 17px;
   color: #ffffff;
 }
 
-.pair {
+.message {
+  height: 72px;
+  font-size: 17px;
+  lines: 3;
+  text-overflow: ellipsis;
+  color: #b4c4d6;
+}
+
+.status {
+  height: 26px;
+  font-size: 17px;
+  lines: 1;
+  text-overflow: ellipsis;
+  color: #ffffff;
+}
+
+.good {
+  color: #4be08a;
+}
+
+.warn {
+  color: #ffc35c;
+}
+
+.bad {
+  color: #ff8a80;
+}
+
+.row {
   width: 172px;
   height: 60px;
   margin-top: 8px;
@@ -178,21 +251,38 @@ export default {
   height: 60px;
   font-size: 20px;
   border-radius: 30px;
-  background-color: #d7e8ff;
-  color: #101820;
 }
 
 .wide {
   width: 172px;
-  margin-top: 8px;
 }
 
 .half {
   width: 82px;
 }
 
+.go {
+  background-color: #4be08a;
+  color: #04210f;
+}
+
+.rest {
+  background-color: #ffc35c;
+  color: #2b1a00;
+}
+
+.soft {
+  background-color: #2a3d52;
+  color: #e4eefa;
+}
+
+.exit {
+  background-color: #171e26;
+  color: #b4c4d6;
+}
+
 .off {
-  background-color: #2f3e50;
+  background-color: #222c37;
   color: #8a97a6;
 }
 </style>

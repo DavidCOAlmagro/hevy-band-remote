@@ -3,13 +3,25 @@ package io.github.davidcoalmagro.hevybandremote.bandlink
 import android.content.Context
 import com.xiaomi.xms.wearable.Wearable
 import com.xiaomi.xms.wearable.message.OnMessageReceivedListener
+import com.xiaomi.xms.wearable.service.OnServiceConnectionListener
 
 // Private file: the only one that imports the Notify AAR (xms-wearable-lib). Same calls as
 // NotifyBridge.kt, which is the PoC 5 entry point.
 
 class WearableTransport(context: Context) : NotifyTransport {
-    private val nodes = Wearable.getNodeApi(context.applicationContext)
-    private val messages = Wearable.getMessageApi(context.applicationContext)
+    override var onServiceLost: () -> Unit = {}
+
+    // Nothing is touched until the first workout opens the link, where the errors are caught.
+    private val messages by lazy { Wearable.getMessageApi(context.applicationContext) }
+    private val nodes by lazy {
+        Wearable.getServiceApi(context.applicationContext)
+            .registerServiceConnectionListener(object : OnServiceConnectionListener {
+                override fun onServiceConnected() = Unit
+
+                override fun onServiceDisconnected() = onServiceLost()
+            })
+        Wearable.getNodeApi(context.applicationContext)
+    }
 
     override fun connectedNodeIds(onResult: (List<String>?) -> Unit) {
         nodes.connectedNodes

@@ -2,12 +2,13 @@
 <resources>
     <string name="setup_title">Estado de Hevy Remote</string>
     <string name="setup_ready">Todo listo. Empieza un entrenamiento en Hevy.</string>
+    <string name="setup_training">Todo listo. Entrenamiento en marcha.</string>
     <string name="setup_attention">Falta algo para que funcione. Revisa lo marcado.</string>
     <string name="setup_open_capture">Herramientas de captura (pruebas)</string>
 
     <string name="setup_step_notification_access">Acceso a notificaciones</string>
     <string name="setup_step_hevy">Hevy</string>
-    <string name="setup_step_mi_fitness">Mi Fitness</string>
+    <string name="setup_step_notify">Notify</string>
     <string name="setup_step_band">Pulsera</string>
     <string name="setup_step_band_app">App de la pulsera</string>
     <string name="setup_step_workout">Entrenamiento</string>
@@ -16,12 +17,12 @@
     <string name="setup_notification_access_missing">Sin este permiso la app no puede ver tu serie. Actívalo para Hevy Remote.</string>
     <string name="setup_hevy_ok">Hevy está instalada.</string>
     <string name="setup_hevy_missing">No se encuentra Hevy. Instálala para poder controlarla.</string>
-    <string name="setup_mi_fitness_ok">Mi Fitness está instalada.</string>
-    <string name="setup_mi_fitness_missing">No se encuentra Mi Fitness. La pulsera se enlaza a través de ella.</string>
+    <string name="setup_notify_ok">Notify está instalada.</string>
+    <string name="setup_notify_missing">No se encuentra Notify. La pulsera se enlaza a través de ella.</string>
     <string name="setup_band_ok">Pulsera conectada.</string>
     <string name="setup_band_connecting">Conectando con la pulsera…</string>
     <string name="setup_band_standby">Sin entrenamiento: el canal se abrirá al empezar uno.</string>
-    <string name="setup_band_problem">No se alcanza la pulsera. Acércala, activa el Bluetooth y se reintenta sola.</string>
+    <string name="setup_band_problem">No se alcanza la pulsera. Acércala, activa el Bluetooth y comprueba que Notify está abierta. Se reintenta sola.</string>
     <string name="setup_band_unavailable">Esta compilación no incluye el canal con la pulsera.</string>
     <string name="setup_band_app_unknown">El móvil no puede comprobarlo. Si no aparece nada al empezar, abre Hevy Remote en la pulsera.</string>
     <string name="setup_workout_ok">Entrenamiento de Hevy detectado.</string>
@@ -31,7 +32,7 @@
     <string name="setup_action_open_notification_access">Abrir ajustes de notificaciones</string>
     <string name="setup_action_install_hevy">Buscar Hevy en la tienda</string>
     <string name="setup_action_open_hevy">Abrir Hevy</string>
-    <string name="setup_action_install_mi_fitness">Buscar Mi Fitness en la tienda</string>
+    <string name="setup_action_install_notify">Buscar Notify en la tienda</string>
     <string name="setup_action_open_bluetooth">Abrir ajustes de Bluetooth</string>
     <string name="setup_action_failed">No se pudo abrir el ajuste. Hazlo a mano desde Ajustes.</string>
 </resources>

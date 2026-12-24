@@ -79,7 +79,10 @@ ACK inicial de la confirmación final. La pantalla local se puede probar con el 
 - `src/common/workout-screen.js` une el cliente del protocolo con la vista. La cuenta atrás del
   descanso corre con el reloj local y se corrige con cada `state`. Con la pantalla oculta no hay
   temporizadores; al mostrarla pide un estado nuevo. Si se pierde el enlace, reintenta cada 5 s
-  (10 s si nadie contesta al saludo) mientras se ve.
+  (10 s si nadie contesta al saludo) mientras se ve. Si un estado pedido no llega en 5 s o un envío
+  falla, da el enlace por perdido y vuelve a saludar. La pulsera no puede enviar hasta que recibe algo,
+  así que también saluda al recibir el aviso `hevy-notify-probe-v1` del móvil (si ya estaba conectada, pide
+  el estado).
 - `src/common/channel.js` es la única pieza que sabe cómo llegar al móvil. Esta compilación pública no
   declara `system.interconnect`, así que devuelve «sin canal» y la pantalla lo dice. Una compilación
   privada la sustituye por `poc/notify-hevy/vela/channel.js` y añade esa capacidad a su manifiesto.
@@ -87,7 +90,11 @@ ACK inicial de la confirmación final. La pantalla local se puede probar con el 
 ### Botones y confirmación (#41)
 
 - Solo se dibujan las acciones que el móvil anuncia y que corresponden a la fase: **Completar** en
-  la serie; **Omitir**, **−15 s** y **+15 s** en el descanso. Miden al menos 60 px de alto.
+  la serie; **Omitir**, **−15 s** y **+15 s** en el descanso. Miden al menos 60 px de alto. **Omitir** ocupa
+  el sitio de **Salir**, que cierra la app en las demás vistas.
+- **Completar** no envía nada: abre la pregunta «¿Completar?» con el ejercicio y la serie. **Cancelar** ocupa el sitio
+  de **Completar** (e ignora la segunda mitad de un doble toque) y **Confirmar** queda en otra fila. Si Hevy cambia
+  mientras tanto, la pregunta no se mueve y al confirmar dice «La serie cambió» sin enviar nada.
 - Cada toque lleva la revisión y la sesión que se veían. Si el móvil ya cambió, no se envía nada y
   se redibuja. Con un comando en camino los botones se apagan y la pantalla dice «Enviando…».
 - Al terminar (Hecho, Sin confirmar, Rechazado o Error) hay una vibración corta y el texto

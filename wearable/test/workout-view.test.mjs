@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { SCREEN, KINDS, HEIGHTS, buildView, clip, formatClock, layoutHeight } from '../src/common/workout-view.js';
+import { SCREEN, KINDS, HEIGHTS, buildConfirmView, buildView, clip, formatClock, layoutHeight } from '../src/common/workout-view.js';
 
 // Snapshots like the ones the protocol client gives. Synthetic data only.
 const link = (connection, state = null, remainingMs = null) => ({ connection, sid: 'a', state, remainingMs, commandStatus: 'idle' });
@@ -19,7 +19,7 @@ test('a set shows the exercise, the series and the planned values', () => {
   assert.equal(view.kind, 'set');
   assert.equal(view.exercise, 'Press banca');
   assert.equal(view.series, 'Serie 2 de 8');
-  assert.equal(view.detail, '77 kg × 13 reps');
+  assert.equal(view.detail, '77 kg × 13');
   assert.deepEqual(view.actions, ['complete_set']);
 });
 
@@ -35,7 +35,7 @@ test('rest shows the countdown and announces the next set', () => {
   const view = buildView(link('connected', rest(), 154000));
   assert.equal(view.kind, 'rest');
   assert.equal(view.countdown, '2:34');
-  assert.equal(view.series, 'Siguiente: Serie 3 de 8');
+  assert.equal(view.series, 'Luego: 3 de 8');
   assert.deepEqual(view.actions, ['skip_rest', 'rest_plus', 'rest_minus']);
   assert.equal(buildView(link('connected', rest(), null)).countdown, '');
 });
@@ -80,11 +80,32 @@ test('a long text is cut with an ellipsis by whole characters', () => {
 test('every view fits the 212x520 screen with its buttons', () => {
   const room = SCREEN.height - SCREEN.marginTop - SCREEN.marginBottom;
   for (const kind of KINDS) {
-    // set: one button. rest: "skip" alone and "-15 s" next to "+15 s", so two rows.
-    const rows = kind === 'rest' ? 2 : kind === 'set' ? 1 : 0;
+    // set and confirm keep three rows. rest: "-15 s" and "+15 s", then "skip". Others: exit.
+    const rows = kind === 'rest' ? 2 : kind === 'set' || kind === 'confirm' ? 3 : 1;
     assert.ok(layoutHeight(kind, rows) <= room, kind + ' ' + layoutHeight(kind, rows) + ' > ' + room);
   }
   assert.ok(HEIGHTS.button >= 60);
+  // The question takes the same room as the set, so no button moves when it opens.
+  assert.equal(layoutHeight('confirm', 3), layoutHeight('set', 3));
+});
+
+test('a line of text is never taller than its box', () => {
+  const page = readFileSync(new URL('../src/pages/live/live.ux', import.meta.url), 'utf8');
+  const css = page.slice(page.indexOf('<style>'));
+  for (const name of ['title', 'countdown', 'exercise', 'series', 'detail', 'message', 'status']) {
+    const rule = css.match(new RegExp('(?:^|\\n)\\.' + name + '\\s*\\{([^}]*)\\}'))[1];
+    const lines = Number((rule.match(/lines:\s*(\d+)/) ?? [0, 1])[1]);
+    // A line takes about 1.33 times the font size on this screen (docs/setup/DEVELOPMENT.md).
+    assert.ok(Number(rule.match(/font-size:\s*(\d+)px/)[1]) * 1.33 * lines <= HEIGHTS[name], name);
+  }
+});
+
+test('the question names the set and offers no action of the phone', () => {
+  const view = buildConfirmView({ exercise: 'Press banca', set: 2, sets: 8 });
+  assert.equal(view.kind, 'confirm');
+  assert.equal(view.exercise, 'Press banca');
+  assert.equal(view.series, 'Serie 2 de 8');
+  assert.deepEqual(view.actions, []);
 });
 
 test('the page uses the same heights and fits the width of the screen', () => {
@@ -106,7 +127,7 @@ test('the buttons are only the announced actions, in fixed places', () => {
   assert.equal(inSet.buttons.right, null);
 
   const resting = buildView(link('connected', rest(), 100000));
-  assert.deepEqual(resting.buttons.main, { action: 'skip_rest', label: 'Omitir', enabled: true });
+  assert.deepEqual(resting.buttons.skip, { action: 'skip_rest', label: 'Omitir', enabled: true });
   assert.equal(resting.buttons.left.action, 'rest_minus');
   assert.equal(resting.buttons.right.action, 'rest_plus');
 
@@ -116,10 +137,10 @@ test('the buttons are only the announced actions, in fixed places', () => {
   assert.equal(onlySkip.buttons.right, null);
   // A set with no announced action (for example a locked phone) shows no button at all.
   const none = buildView(link('connected', set({ actions: [] })));
-  assert.deepEqual(none.buttons, { main: null, left: null, right: null });
+  assert.deepEqual(none.buttons, { main: null, left: null, right: null, skip: null });
   // An action of the other phase is never drawn, even if announced by mistake.
   const wrong = buildView(link('connected', set({ actions: ['skip_rest', 'rest_plus'] })));
-  assert.deepEqual(wrong.buttons, { main: null, left: null, right: null });
+  assert.deepEqual(wrong.buttons, { main: null, left: null, right: null, skip: null });
   assert.deepEqual(wrong.actions, []);
 });
 
@@ -129,7 +150,7 @@ test('no button exists in the views without a workout', () => {
     link('connected', { phase: 'unknown_format', rev: 1, actions: [] }),
     link('disconnected'), link('connecting'), link('connected', null),
   ]) {
-    assert.deepEqual(buildView(snapshot).buttons, { main: null, left: null, right: null });
+    assert.deepEqual(buildView(snapshot).buttons, { main: null, left: null, right: null, skip: null });
   }
 });
 
@@ -147,6 +168,7 @@ test('the outcome of a command has its own text, and can be hidden', () => {
   for (const [commandStatus, text] of Object.entries(texts)) {
     const snapshot = { ...link('connected', set()), commandStatus };
     assert.equal(buildView(snapshot).status, text);
+    assert.equal(buildView(snapshot).tone, commandStatus === 'confirmed' ? 'good' : commandStatus === 'unconfirmed' ? 'warn' : 'bad');
     assert.equal(buildView(snapshot, { showResult: false }).status, '');
     assert.equal(buildView(snapshot).buttons.main.enabled, true);
   }

@@ -1,9 +1,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Only to know whether these apps are installed. Not a permission. -->
+    <!-- Only visibility, not a permission: without com.hevy Android hides who made the buttons of its
+         notification, and without the Notify entries the private build cannot reach the band. -->
     <queries>
         <package android:name="com.hevy" />
-        <package android:name="com.xiaomi.wearable" />
-        <package android:name="com.mi.health" />
+        <package android:name="com.mc.xiaomi1" />
+        <package android:name="com.mc.xiaomi1.huawei" />
+        <intent>
+            <action android:name="com.xiaomi.wearable.XMS_WEARABLE_SERVICE" />
+        </intent>
     </queries>
     <application android:name=".HevyRemoteApplication" android:label="Hevy Remote">
         <activity

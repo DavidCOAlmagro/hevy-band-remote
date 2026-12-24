@@ -15,7 +15,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35])
 class SetupChecklistTest {
     private val ready = SetupInputs(
-        notificationAccess = true, hevyInstalled = true, miFitnessInstalled = true,
+        notificationAccess = true, hevyInstalled = true, notifyInstalled = true,
         channel = ChannelStatus.CONNECTED, workout = WorkoutSignal.ACTIVE,
     )
 
@@ -70,9 +70,9 @@ class SetupChecklistTest {
         assertEquals(SetupAction.OPEN_NOTIFICATION_ACCESS, access.first { it.step == SetupStep.NOTIFICATION_ACCESS }.action)
         val hevy = SetupChecklist.evaluate(ready.copy(hevyInstalled = false))
         assertEquals(SetupAction.INSTALL_HEVY, hevy.first { it.step == SetupStep.HEVY }.action)
-        val mi = SetupChecklist.evaluate(ready.copy(miFitnessInstalled = false))
-        assertEquals(SetupAction.INSTALL_MI_FITNESS, mi.first { it.step == SetupStep.MI_FITNESS }.action)
-        for (inputs in listOf(ready.copy(notificationAccess = false), ready.copy(hevyInstalled = false), ready.copy(miFitnessInstalled = false))) {
+        val mi = SetupChecklist.evaluate(ready.copy(notifyInstalled = false))
+        assertEquals(SetupAction.INSTALL_NOTIFY, mi.first { it.step == SetupStep.NOTIFY }.action)
+        for (inputs in listOf(ready.copy(notificationAccess = false), ready.copy(hevyInstalled = false), ready.copy(notifyInstalled = false))) {
             assertTrue(SetupChecklist.needsAttention(SetupChecklist.evaluate(inputs)))
         }
     }

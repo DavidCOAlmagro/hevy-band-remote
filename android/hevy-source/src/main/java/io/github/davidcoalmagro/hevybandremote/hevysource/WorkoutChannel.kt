@@ -26,7 +26,10 @@ class WorkoutChannel(
     private val observer: (ManualActionScreen) -> Unit = ::onScreen
 
     init {
-        controller = ChannelController(link, schedule, coordinator::receive, onStatus)
+        controller = ChannelController(link, schedule, coordinator::receive, { status ->
+            onStatus(status)
+            if (status == ChannelStatus.CONNECTED) coordinator.resend()
+        })
     }
 
     val status: ChannelStatus get() = controller.status

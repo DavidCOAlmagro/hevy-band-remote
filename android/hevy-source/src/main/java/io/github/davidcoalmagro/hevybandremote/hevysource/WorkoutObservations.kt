@@ -4,8 +4,8 @@ import io.github.davidcoalmagro.hevybandremote.core.Phase
 import io.github.davidcoalmagro.hevybandremote.core.ProtocolAction
 import io.github.davidcoalmagro.hevybandremote.core.WorkoutObservation
 
-private val WEIGHT_AND_REPS = Regex("([0-9]+) kg x ([0-9]+) reps")
-private val ONLY_REPS = Regex(" - ([0-9]+) reps$")
+private val WEIGHT_AND_REPS = Regex("(?: - |\\()([0-9]+(?:[.][0-9]+)?) kg x ([0-9]+) reps")
+private val ONLY_REPS = Regex("(?: - |\\()([0-9]+) reps\\)?$")
 private val ONLY_TIME = Regex(" - ([0-9]{2}):([0-5][0-9])$")
 
 /** Planned values shown in a set line, such as `77 kg x 13 reps`. Missing ones are null. */

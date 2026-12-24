@@ -43,7 +43,9 @@ class HevyPhoneCoordinator(
     private data class Pending(val accepted: Ack, val baseline: ManualActionResult?)
 
     private val tracker = WorkoutTracker(nowMs)
-    private var sessionSequence = 0L
+    // Starts at the clock, so a restarted app never repeats the session the band just had: the band
+    // ignores a welcome with the same sid.
+    private var sessionSequence = nowMs()
     private var messageSequence = 0
     private var session: Session? = null
     private var pending: Pending? = null
@@ -66,6 +68,11 @@ class HevyPhoneCoordinator(
         }
     }
 
+    /** Sends the current state again, for example after a cut in which changes were lost. */
+    fun resend() {
+        session?.let(::sendState)
+    }
+
     /** Deliver the three-second timeout even if no more traffic arrives. */
     fun expire() {
         session?.gate?.expire()?.let(::finish)
@@ -86,10 +93,10 @@ class HevyPhoneCoordinator(
                     timing(request.accepted.ref, ChannelTiming.Event.OBSERVED)
                     active.gate.confirmed(request.accepted)?.let(::finish)
                 }
-                // The executor timed out without seeing the change. Use the gate's own timeout
-                // ack when it is due, otherwise report a failure instead of leaving it open.
+                // Sent, but the change was not seen: after 3 s, or at once if the notification went away or
+                // cannot be read, as after the last set. It is not an error: Hevy may have done it.
                 ManualActionStatus.UNCONFIRMED ->
-                    (active.gate.expire() ?: active.gate.failed(request.accepted))?.let(::finish)
+                    active.gate.unconfirmed(request.accepted)?.let(::finish)
                 ManualActionStatus.STALE, ManualActionStatus.CANCELED, ManualActionStatus.ERROR ->
                     active.gate.failed(request.accepted)?.let(::finish)
             }
@@ -121,7 +128,7 @@ class HevyPhoneCoordinator(
     }
 
     private fun openSession(ref: String) {
-        val sid = (++sessionSequence).toString(16).padStart(8, '0')
+        val sid = (++sessionSequence and 0xffffffffL).toString(16).padStart(8, '0')
         messageSequence = 0
         tracker.newSession()
         pending = null
@@ -156,7 +163,8 @@ class HevyPhoneCoordinator(
         sendMessage(accepted)
         timing(command.id, ChannelTiming.Event.ACCEPTED, accepted.status)
         if (session !== active) return
-        if (confirmation == null) {
+        // prepare() read Hevy once more: never act on a set that the band has not shown.
+        if (confirmation == null || snapshot(active.sid).rev != command.rev) {
             active.gate.failed(accepted)?.let(::finish)
             return
         }
