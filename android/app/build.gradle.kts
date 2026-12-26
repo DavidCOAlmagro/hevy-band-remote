@@ -1,12 +1,11 @@
 plugins {
     id("com.android.application")
-    kotlin("android")
 }
 
 android {
     namespace = "io.github.davidcoalmagro.hevybandremote"
     compileSdk = 35
-    buildToolsVersion = "35.0.0"
+    buildToolsVersion = "36.0.0"
 
     defaultConfig {
         applicationId = "io.github.davidcoalmagro.hevybandremote"
