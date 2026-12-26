@@ -2,7 +2,7 @@ package io.github.davidcoalmagro.hevybandremote.setup
 
 import io.github.davidcoalmagro.hevybandremote.bandlink.ChannelStatus
 
-enum class SetupStep { NOTIFICATION_ACCESS, HEVY, MI_FITNESS, BAND, BAND_APP, WORKOUT }
+enum class SetupStep { NOTIFICATION_ACCESS, HEVY, NOTIFY, BAND, BAND_APP, WORKOUT }
 
 enum class StepState {
     OK,
@@ -24,7 +24,7 @@ enum class SetupAction {
     OPEN_NOTIFICATION_ACCESS,
     INSTALL_HEVY,
     OPEN_HEVY,
-    INSTALL_MI_FITNESS,
+    INSTALL_NOTIFY,
     OPEN_BLUETOOTH,
 
     /** No button: the text already says what to do. */
@@ -37,7 +37,7 @@ enum class WorkoutSignal { NONE, ACTIVE, UNKNOWN_FORMAT }
 data class SetupInputs(
     val notificationAccess: Boolean,
     val hevyInstalled: Boolean,
-    val miFitnessInstalled: Boolean,
+    val notifyInstalled: Boolean,
     /** Null when this build has no band link at all. */
     val channel: ChannelStatus?,
     val workout: WorkoutSignal,
@@ -50,7 +50,7 @@ object SetupChecklist {
     val states: Map<SetupStep, List<StepState>> = mapOf(
         SetupStep.NOTIFICATION_ACCESS to listOf(StepState.OK, StepState.MISSING),
         SetupStep.HEVY to listOf(StepState.OK, StepState.MISSING),
-        SetupStep.MI_FITNESS to listOf(StepState.OK, StepState.MISSING),
+        SetupStep.NOTIFY to listOf(StepState.OK, StepState.MISSING),
         SetupStep.BAND to listOf(
             StepState.OK, StepState.CONNECTING, StepState.STANDBY, StepState.PROBLEM, StepState.UNAVAILABLE,
         ),
@@ -61,7 +61,7 @@ object SetupChecklist {
     fun evaluate(inputs: SetupInputs): List<SetupItem> = listOf(
         item(SetupStep.NOTIFICATION_ACCESS, if (inputs.notificationAccess) StepState.OK else StepState.MISSING),
         item(SetupStep.HEVY, if (inputs.hevyInstalled) StepState.OK else StepState.MISSING),
-        item(SetupStep.MI_FITNESS, if (inputs.miFitnessInstalled) StepState.OK else StepState.MISSING),
+        item(SetupStep.NOTIFY, if (inputs.notifyInstalled) StepState.OK else StepState.MISSING),
         item(
             SetupStep.BAND,
             when (inputs.channel) {
@@ -90,7 +90,7 @@ object SetupChecklist {
     fun actionFor(step: SetupStep, state: StepState): SetupAction = when (step) {
         SetupStep.NOTIFICATION_ACCESS -> if (state == StepState.MISSING) SetupAction.OPEN_NOTIFICATION_ACCESS else SetupAction.NONE
         SetupStep.HEVY -> if (state == StepState.MISSING) SetupAction.INSTALL_HEVY else SetupAction.OPEN_HEVY
-        SetupStep.MI_FITNESS -> if (state == StepState.MISSING) SetupAction.INSTALL_MI_FITNESS else SetupAction.NONE
+        SetupStep.NOTIFY -> if (state == StepState.MISSING) SetupAction.INSTALL_NOTIFY else SetupAction.NONE
         SetupStep.BAND -> if (state == StepState.PROBLEM) SetupAction.OPEN_BLUETOOTH else SetupAction.NONE
         SetupStep.BAND_APP -> SetupAction.NONE
         SetupStep.WORKOUT -> if (state == StepState.OK) SetupAction.NONE else SetupAction.OPEN_HEVY

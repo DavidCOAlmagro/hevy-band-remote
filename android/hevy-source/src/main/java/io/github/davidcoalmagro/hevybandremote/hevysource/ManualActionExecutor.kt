@@ -196,7 +196,7 @@ class ManualActionExecutor internal constructor(
         } catch (_: PendingIntent.CanceledException) {
             finish(ManualActionStatus.CANCELED, at = attemptedAtWall)
             return
-        } catch (_: SecurityException) {
+        } catch (_: RuntimeException) {
             finish(ManualActionStatus.ERROR, at = attemptedAtWall)
             return
         }

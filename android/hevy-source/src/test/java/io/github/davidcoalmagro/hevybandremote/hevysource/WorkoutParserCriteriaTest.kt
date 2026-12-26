@@ -93,7 +93,7 @@ class WorkoutParserCriteriaTest {
             "Siguiente: Serie 99999999999 de 99999999999 (77 kg x 13 reps)",
             "Siguiente: Serie 0 de 8 (77 kg x 13 reps)",
             "Siguiente: Serie 3 de 8 (77 kg x 13 reps) extra",
-            "Siguiente: Serie 3 de 8 (77.5 kg x 13 reps)",
+            "Siguiente: Serie 3 de 8 (77. kg x 13 reps)",
         )
         for (text in sets) {
             val expanded = JSONObject(checkNotNull(rest.expanded).toString())

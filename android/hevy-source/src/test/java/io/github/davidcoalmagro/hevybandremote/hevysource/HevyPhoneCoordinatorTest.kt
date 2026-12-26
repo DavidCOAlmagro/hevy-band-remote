@@ -103,6 +103,28 @@ class HevyPhoneCoordinatorTest {
     }
 
     @Test
+    fun aTapForTheOldSetNeverCompletesTheNextOneEvenIfItsNoticeIsStillOnTheWay() {
+        val rig = Rig(setReading(2))
+        val state = rig.start()
+        rig.changeUnseen(setReading(3))
+        rig.transmit(state.command("w-3"))
+        val ack = rig.replies().filterIsInstance<Ack>().single()
+        assertEquals(AckStatus.REJECTED, ack.status)
+        assertEquals(AckReason.STALE, ack.reason)
+        assertEquals(0, rig.sendAttempts)
+    }
+
+    @Test
+    fun aSetThatChangesRightAfterTheTapIsAcceptedIsNotCompletedEither() {
+        val rig = Rig(setReading(2))
+        val state = rig.start()
+        rig.onSend = { if (it is Ack && it.status == AckStatus.ACCEPTED) rig.changeUnseen(setReading(3)) }
+        rig.transmit(state.command("w-3"))
+        assertEquals(0, rig.sendAttempts)
+        assertEquals(AckStatus.FAILED, rig.replies().filterIsInstance<Ack>().last().status)
+    }
+
+    @Test
     fun aWithdrawnActionIsRejectedAsUnavailableAndNothingIsSent() {
         val rig = Rig(set)
         val state = rig.start()
@@ -130,6 +152,16 @@ class HevyPhoneCoordinatorTest {
         assertEquals(AckStatus.FAILED, rig.replies().filterIsInstance<Ack>().last().status)
         rig.transmit(state.command("w-4"))
         assertEquals(1, rig.sendAttempts)
+    }
+
+    @Test
+    fun anActionAfterWhichHevyCannotBeReadIsUnconfirmedAndNotAnError() {
+        val rig = Rig(set)
+        val state = rig.start()
+        rig.transmit(state.command("w-3"))
+        rig.update(null)
+        assertEquals(1, rig.sends.size)
+        assertEquals(AckStatus.UNCONFIRMED, rig.replies().filterIsInstance<Ack>().last().status)
     }
 
     @Test
@@ -299,6 +331,7 @@ class HevyPhoneCoordinatorTest {
         val sends = mutableListOf<ManualHevyAction>()
         var sendAttempts = 0
         var hevyPresent = false
+        var onSend: (ProtocolMessage) -> Unit = {}
         val timings = mutableListOf<ChannelTiming>()
         var current: CurrentWorkout? = initial?.let(::currentOf)
 
@@ -318,7 +351,10 @@ class HevyPhoneCoordinatorTest {
         private val coordinator = HevyPhoneCoordinator(
             executor = executor,
             nowMs = { uptime },
-            send = { channel += it },
+            send = {
+                channel += it
+                onSend((ProtocolCodec.decode(it) as DecodeResult.Valid).message)
+            },
             record = { timings += it },
         ).also { it.start() }
 
@@ -334,6 +370,11 @@ class HevyPhoneCoordinatorTest {
         fun replies(): List<ProtocolMessage> = channel.map {
             (ProtocolCodec.decode(it) as DecodeResult.Valid).message
         }.also { channel.clear() }
+
+        /** Hevy already shows this, but Android has not told the app yet. */
+        fun changeUnseen(reading: WorkoutReading) {
+            current = currentOf(reading.copy(postedAtMillis = uptime + 1))
+        }
 
         fun update(reading: WorkoutReading?) {
             val posted = reading?.copy(postedAtMillis = uptime + 1)

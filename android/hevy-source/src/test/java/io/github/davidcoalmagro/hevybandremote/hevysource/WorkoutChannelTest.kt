@@ -133,6 +133,17 @@ class WorkoutChannelTest {
     }
 
     @Test
+    fun aChangeLostDuringACutIsSentAgainWhenTheLinkReturns() {
+        channel.attach()
+        showWorkout()
+        link.receive("""{"v":1,"t":"hello","id":"w-1"}""".toByteArray())
+        link.drop()
+        val before = link.sent.size
+        advance(1_000)
+        assertTrue(decoded().drop(before).any { it is ProtocolMessage.State })
+    }
+
+    @Test
     fun detachStopsEverythingAndIsRepeatable() {
         channel.attach()
         channel.attach()

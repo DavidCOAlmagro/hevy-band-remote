@@ -69,11 +69,12 @@ sigue clasificando los cambios de una notificación activa.
 ## Pantalla de estado
 
 `StatusActivity` es ahora la pantalla de inicio. Lista lo que falta para funcionar (acceso a
-notificaciones, Hevy, Mi Fitness, pulsera, app de la pulsera y entrenamiento) con un texto por
+notificaciones, Hevy, Notify, pulsera, app de la pulsera y entrenamiento) con un texto por
 estado y, cuando hay arreglo, un botón al ajuste o a la tienda. Las herramientas de captura de las
 pruebas están en un botón al final. La lógica es `setup/SetupChecklist`, que se prueba con
 entradas inventadas (`SetupChecklistTest`, con Robolectric, ya usado en `hevy-source`). El
-manifiesto declara `<queries>` solo para saber si Hevy y Mi Fitness están instaladas. Un
+manifiesto declara `<queries>` para saber si Hevy y Notify están instaladas, para que Android deje ver
+quién creó los botones del aviso de Hevy y para que la compilación privada encuentre a Notify. Un
 estado de la pulsera «no incluye el canal» es normal en este repositorio:
 ver [band-link](../band-link/README.md).
 

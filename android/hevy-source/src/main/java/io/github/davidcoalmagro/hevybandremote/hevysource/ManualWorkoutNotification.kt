@@ -11,9 +11,9 @@ import org.json.JSONObject
 internal const val HEVY_PACKAGE = "com.hevy"
 private const val WORKOUT_CHANNEL = "FOREGROUND_SERVICE_NOTIFICATION_CHANNEL_ID"
 private const val EXPANDED_PREFIX = "ongoing_notification_expanded_"
-private const val WEIGHTED = "[0-9]+ kg x [0-9]+ reps"
+private const val WEIGHTED = "[0-9]+(?:[.][0-9]+)? kg x [0-9]+ reps"
 private val ACTIVE_SET = Regex("Serie ([1-9][0-9]*)/([1-9][0-9]*) - (?:$WEIGHTED|[0-9]{2}:[0-5][0-9]|[0-9]+ reps)")
-private val NEXT_SET = Regex("Siguiente: Serie ([1-9][0-9]*) de ([1-9][0-9]*) \\($WEIGHTED\\)")
+private val NEXT_SET = Regex("Siguiente: Serie ([1-9][0-9]*) de ([1-9][0-9]*) \\((?:$WEIGHTED|[0-9]+ reps)\\)")
 private val REST_TIMER = Regex("Descanso ([0-9]+):([0-5][0-9])")
 
 enum class ManualHevyAction(internal val notificationTitle: String) {

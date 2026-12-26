@@ -1,16 +1,24 @@
 <template>
   <div class="screen">
-    <text class="title">{{title}}</text>
-    <text class="countdown" if="{{countdown}}">{{countdown}}</text>
-    <text class="exercise" if="{{exercise}}">{{exercise}}</text>
-    <text class="series" if="{{series}}">{{series}}</text>
-    <text class="detail" if="{{detail}}">{{detail}}</text>
-    <text class="message" if="{{message}}">{{message}}</text>
-    <text class="status" if="{{status}}">{{status}}</text>
-    <input class="{{mainClass}}" if="{{mainShow}}" type="button" value="{{mainLabel}}" disabled="{{!mainEnabled}}" @click="tapMain" />
-    <div class="pair" if="{{pairShow}}">
-      <input class="{{leftClass}}" if="{{leftShow}}" type="button" value="{{leftLabel}}" disabled="{{!leftEnabled}}" @click="tapLeft" />
-      <input class="{{rightClass}}" if="{{rightShow}}" type="button" value="{{rightLabel}}" disabled="{{!rightEnabled}}" @click="tapRight" />
+    <text class="{{titleClass}}">{{title}}</text>
+    <text class="countdown" if="{{resting}}">{{countdown}}</text>
+    <text class="exercise" if="{{workout}}">{{exercise}}</text>
+    <text class="series" if="{{workout}}">{{series}}</text>
+    <text class="detail" if="{{workout}}">{{detail}}</text>
+    <text class="message" if="{{!workout}}">{{message}}</text>
+    <text class="{{statusClass}}" if="{{workout}}">{{status}}</text>
+    <div class="{{firstRowClass}}">
+      <div class="{{mainClass}}" if="{{mainShow}}" @click="tapMain"><text class="{{mainText}}">{{mainLabel}}</text></div>
+      <div class="wide-soft" if="{{asking}}" @click="cancelConfirmation"><text class="on-soft">Cancelar</text></div>
+    </div>
+    <div class="{{secondRowClass}}">
+      <div class="wide-go" if="{{asking}}" @click="confirm"><text class="on-go">Confirmar</text></div>
+      <div class="{{leftClass}}" if="{{leftShow}}" @click="tapLeft"><text class="{{leftText}}">{{leftLabel}}</text></div>
+      <div class="{{rightClass}}" if="{{rightShow}}" @click="tapRight"><text class="{{rightText}}">{{rightLabel}}</text></div>
+    </div>
+    <div class="row">
+      <div class="{{skipClass}}" if="{{skipShow}}" @click="tapSkip"><text class="{{skipText}}">{{skipLabel}}</text></div>
+      <div class="wide-exit" if="{{!skipShow}}" @click="exit"><text class="on-exit">Salir</text></div>
     </div>
   </div>
 </template>
@@ -22,11 +30,16 @@ import { createWorkoutScreen } from '../../common/workout-screen.js'
 export default {
   private: {
     title: '', countdown: '', exercise: '', series: '', detail: '', message: '', status: '',
+    // Set, confirm and rest keep the room of every line, so the buttons never move.
+    // The rows have no `if`: Vela puts a row that comes back at the top of the screen (seen in the emulator).
+    firstRowClass: 'row closed', secondRowClass: 'row closed',
+    workout: false, resting: false, asking: false,
+    titleClass: 'title', statusClass: 'status',
     rev: null, sid: null,
-    mainShow: false, mainLabel: '', mainEnabled: false, mainAction: '', mainClass: 'button wide',
-    pairShow: false,
-    leftShow: false, leftLabel: '', leftEnabled: false, leftAction: '', leftClass: 'button half',
-    rightShow: false, rightLabel: '', rightEnabled: false, rightAction: '', rightClass: 'button half'
+    mainShow: false, mainLabel: '', mainEnabled: false, mainAction: '', mainClass: 'wide-go', mainText: 'on-go',
+    leftShow: false, leftLabel: '', leftEnabled: false, leftAction: '', leftClass: 'half-soft', leftText: 'on-soft',
+    rightShow: false, rightLabel: '', rightEnabled: false, rightAction: '', rightClass: 'half-soft', rightText: 'on-soft',
+    skipShow: false, skipLabel: '', skipEnabled: false, skipAction: '', skipClass: 'wide-rest', skipText: 'on-rest'
   },
 
   onInit() {
@@ -56,23 +69,39 @@ export default {
         this.status = view.status
         this.rev = view.rev
         this.sid = view.sid
-        const { main, left, right } = view.buttons
+        this.workout = ['set', 'confirm', 'rest'].includes(view.kind)
+        this.resting = view.kind === 'rest'
+        this.firstRowClass = this.workout && !this.resting ? 'row' : 'row closed'
+        this.secondRowClass = this.workout ? 'row' : 'row closed'
+        this.asking = view.kind === 'confirm'
+        this.titleClass = this.workout ? 'title ' + view.kind + '-title' : 'title'
+        this.statusClass = view.tone ? 'status ' + view.tone : 'status'
+        const { main, left, right, skip } = view.buttons
         this.mainShow = main !== null
         this.mainLabel = main ? main.label : ''
         this.mainEnabled = main ? main.enabled : false
         this.mainAction = main ? main.action : ''
-        this.mainClass = main && !main.enabled ? 'button wide off' : 'button wide'
-        this.pairShow = left !== null || right !== null
+        this.mainClass = main && !main.enabled ? 'wide-off' : 'wide-go'
+        this.mainText = main && !main.enabled ? 'on-off' : 'on-go'
         this.leftShow = left !== null
         this.leftLabel = left ? left.label : ''
         this.leftEnabled = left ? left.enabled : false
         this.leftAction = left ? left.action : ''
-        this.leftClass = left && !left.enabled ? 'button half off' : 'button half'
+        this.leftClass = left && !left.enabled ? 'half-off' : 'half-soft'
+        this.leftText = left && !left.enabled ? 'on-off' : 'on-soft'
         this.rightShow = right !== null
         this.rightLabel = right ? right.label : ''
         this.rightEnabled = right ? right.enabled : false
         this.rightAction = right ? right.action : ''
-        this.rightClass = right && !right.enabled ? 'button half off' : 'button half'
+        this.rightClass = right && !right.enabled ? 'half-off' : 'half-soft'
+        this.rightText = right && !right.enabled ? 'on-off' : 'on-soft'
+        if (this.skipShow && !skip) this.restEndedAt = Date.now()
+        this.skipShow = skip !== null
+        this.skipLabel = skip ? skip.label : ''
+        this.skipEnabled = skip ? skip.enabled : false
+        this.skipAction = skip ? skip.action : ''
+        this.skipClass = skip && !skip.enabled ? 'wide-off' : 'wide-rest'
+        this.skipText = skip && !skip.enabled ? 'on-off' : 'on-rest'
       }
     })
     this.screen.start()
@@ -92,15 +121,33 @@ export default {
 
   // Each tap carries the revision and session that were on screen.
   tapMain() {
-    if (this.screen) this.screen.tap(this.mainAction, this.rev, this.sid)
+    if (this.screen && this.mainEnabled) this.screen.tap(this.mainAction, this.rev, this.sid)
   },
 
   tapLeft() {
-    if (this.screen) this.screen.tap(this.leftAction, this.rev, this.sid)
+    if (this.screen && this.leftEnabled) this.screen.tap(this.leftAction, this.rev, this.sid)
   },
 
   tapRight() {
-    if (this.screen) this.screen.tap(this.rightAction, this.rev, this.sid)
+    if (this.screen && this.rightEnabled) this.screen.tap(this.rightAction, this.rev, this.sid)
+  },
+
+  tapSkip() {
+    if (this.screen && this.skipEnabled) this.screen.tap(this.skipAction, this.rev, this.sid)
+  },
+
+  cancelConfirmation() {
+    if (this.screen) this.screen.cancelConfirmation()
+  },
+
+  confirm() {
+    if (this.screen) this.screen.confirm()
+  },
+
+  exit() {
+    // "Salir" takes the place of "Omitir" when the rest ends: a tap meant for it must not close the app.
+    if (Math.abs(Date.now() - (this.restEndedAt || 0)) < 1500) return
+    this.$app.exit()
   }
 }
 </script>
@@ -122,15 +169,29 @@ export default {
 }
 
 .title {
-  height: 34px;
-  font-size: 23px;
+  height: 26px;
+  font-size: 18px;
+  lines: 1;
+  text-overflow: ellipsis;
   color: #ffffff;
 }
 
+.set-title {
+  color: #5ec8ff;
+}
+
+.confirm-title {
+  color: #4be08a;
+}
+
+.rest-title {
+  color: #ffc35c;
+}
+
 .countdown {
-  height: 60px;
+  height: 66px;
   font-size: 48px;
-  color: #ffffff;
+  color: #ffc35c;
 }
 
 .exercise {
@@ -143,30 +204,49 @@ export default {
 
 .series {
   height: 28px;
-  font-size: 19px;
-  color: #d7e8ff;
+  font-size: 18px;
+  lines: 1;
+  text-overflow: ellipsis;
+  color: #b4c4d6;
 }
 
 .detail {
-  height: 26px;
-  font-size: 17px;
-  color: #d7e8ff;
-}
-
-.message {
-  height: 50px;
-  font-size: 17px;
-  lines: 2;
+  height: 34px;
+  font-size: 22px;
+  lines: 1;
   text-overflow: ellipsis;
-  color: #d7e8ff;
-}
-.status {
-  height: 26px;
-  font-size: 17px;
   color: #ffffff;
 }
 
-.pair {
+.message {
+  height: 72px;
+  font-size: 17px;
+  lines: 3;
+  text-overflow: ellipsis;
+  color: #b4c4d6;
+}
+
+.status {
+  height: 26px;
+  font-size: 17px;
+  lines: 1;
+  text-overflow: ellipsis;
+  color: #ffffff;
+}
+
+.good {
+  color: #4be08a;
+}
+
+.warn {
+  color: #ffc35c;
+}
+
+.bad {
+  color: #ff8a80;
+}
+
+.row {
   width: 172px;
   height: 60px;
   margin-top: 8px;
@@ -174,25 +254,67 @@ export default {
   justify-content: space-between;
 }
 
-.button {
-  height: 60px;
-  font-size: 20px;
-  border-radius: 30px;
-  background-color: #d7e8ff;
-  color: #101820;
+.closed {
+  height: 0px;
+  margin-top: 0px;
 }
 
-.wide {
+/* Buttons are boxes with text: the Vela docs list no background-color for an input. One class per box.
+   The dark blue greys look blue in photos of the band (the app icon does too). */
+.wide-go, .wide-rest, .wide-soft, .wide-exit, .wide-off, .half-soft, .half-off {
   width: 172px;
-  margin-top: 8px;
+  height: 60px;
+  border-radius: 30px;
+  align-items: center;
+  justify-content: center;
 }
 
-.half {
+.half-soft, .half-off {
   width: 82px;
 }
 
-.off {
-  background-color: #2f3e50;
+.wide-go {
+  background-color: #4be08a;
+}
+
+.wide-rest {
+  background-color: #ffc35c;
+}
+
+.wide-soft, .half-soft {
+  background-color: #2a3d52;
+}
+
+.wide-exit {
+  background-color: #171e26;
+}
+
+.wide-off, .half-off {
+  background-color: #222c37;
+}
+
+.on-go, .on-rest, .on-soft, .on-exit, .on-off {
+  font-size: 20px;
+  text-align: center;
+}
+
+.on-go {
+  color: #04210f;
+}
+
+.on-rest {
+  color: #2b1a00;
+}
+
+.on-soft {
+  color: #e4eefa;
+}
+
+.on-exit {
+  color: #b4c4d6;
+}
+
+.on-off {
   color: #8a97a6;
 }
 </style>

@@ -11,6 +11,10 @@ class WorkoutObservationsTest {
     fun readsTheValuesOfEachObservedSetFormat() {
         assertEquals(SetValues("77 kg", "13", null), parseSetValues("Serie 2/8 - 77 kg x 13 reps"))
         assertEquals(SetValues("77 kg", "13", null), parseSetValues("Siguiente: Serie 3 de 8 (77 kg x 13 reps)"))
+        // Seen on the phone on 2026-12-02.
+        assertEquals(SetValues("22.5 kg", "7", null), parseSetValues("Serie 5/5 - 22.5 kg x 7 reps"))
+        assertEquals(SetValues("22.5 kg", "7", null), parseSetValues("Siguiente: Serie 5 de 5 (22.5 kg x 7 reps)"))
+        assertEquals(SetValues(null, "5", null), parseSetValues("Siguiente: Serie 3 de 3 (5 reps)"))
         assertEquals(SetValues(null, "17", null), parseSetValues("Serie 4/9 - 17 reps"))
         assertEquals(SetValues(null, null, 37_000), parseSetValues("Serie 1/7 - 00:37"))
         assertEquals(SetValues(null, null, 150_000), parseSetValues("Serie 1/7 - 02:30"))

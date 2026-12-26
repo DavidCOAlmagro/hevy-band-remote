@@ -70,6 +70,8 @@ class CommandGate(
             current.phase == Phase.SET && command.action != ProtocolAction.COMPLETE_SET -> AckReason.UNAVAILABLE
             current.phase == Phase.REST && command.action == ProtocolAction.COMPLETE_SET -> AckReason.UNAVAILABLE
             !isAvailable(command.action) -> AckReason.UNAVAILABLE
+            // isAvailable reads Hevy again and may have found the next set, so `current` can be newer now.
+            command.rev != current.rev -> AckReason.STALE
             else -> null
         }
         if (reason != null) {
@@ -87,6 +89,10 @@ class CommandGate(
     /** Call only after observing the expected workout change. Pass the original accepted ACK. */
     @Synchronized
     fun confirmed(accepted: Ack): Ack? = complete(accepted, AckStatus.CONFIRMED)
+
+    /** It was sent, but the expected change can no longer be seen (for example, Hevy took its notification away). */
+    @Synchronized
+    fun unconfirmed(accepted: Ack): Ack? = complete(accepted, AckStatus.UNCONFIRMED)
 
     /** Report an executor failure for the original dispatch. */
     @Synchronized

@@ -27,6 +27,21 @@ class ManualWorkoutNotificationTest {
     }
 
     @Test
+    fun recognisesTheTextsSeenOnThePhone() {
+        val set = fixture("weighted-set")
+        checkNotNull(set.expanded).findView("set_info_text").put("text", "Serie 5/5 - 22.5 kg x 7 reps")
+        assertEquals(5, readWorkout("test", set.actions, set.expanded, 0)?.target?.setNumber)
+
+        for (text in listOf("Siguiente: Serie 3 de 3 (5 reps)", "Siguiente: Serie 3 de 3 (22.5 kg x 7 reps)")) {
+            val rest = fixture("weighted-rest")
+            checkNotNull(rest.expanded).findView("set_info_text").put("text", text)
+            val target = readWorkout("test", rest.actions, rest.expanded, 0)?.target
+            assertEquals(text, 3, target?.setNumber)
+            assertEquals(text, true, target?.resting)
+        }
+    }
+
+    @Test
     fun rejectsUnsupportedFixturePhases() {
         for (fixture in listOf("no-values", "add-exercise", "workout-published", "alarm-removed")) {
             assertNull(fixture, fixtureWorkout(fixture))
