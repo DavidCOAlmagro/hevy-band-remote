@@ -6,14 +6,18 @@ import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
+import android.view.Gravity
 import android.view.WindowInsets
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -59,8 +63,7 @@ class StatusActivity : Activity() {
             setPadding(padding, padding, padding, padding)
         }
         rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val captureButton = Button(this).apply {
-            setText(R.string.setup_open_capture)
+        val captureButton = button(R.string.setup_open_capture, Color.TRANSPARENT, BLUE).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
             ).apply { topMargin = dp(12) }
@@ -69,6 +72,7 @@ class StatusActivity : Activity() {
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(padding, padding, padding, padding)
+            addView(header())
             addView(headline)
             addView(rows)
             addView(captureButton)
@@ -139,13 +143,55 @@ class StatusActivity : Activity() {
         items.forEach { rows.addView(row(it)) }
     }
 
+    private fun header(): LinearLayout {
+        val name = TextView(this).apply {
+            setText(R.string.setup_heading)
+            textSize = 24f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(TEXT)
+        }
+        val subtitle = TextView(this).apply {
+            setText(R.string.setup_subtitle)
+            textSize = 15f
+            setTextColor(TEXT)
+        }
+        val texts = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), 0, 0, 0)
+            addView(name)
+            addView(subtitle)
+        }
+        return LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(8), 0, dp(20))
+            addView(ImageView(this@StatusActivity).apply { setImageResource(R.mipmap.ic_launcher) }, dp(48), dp(48))
+            addView(texts)
+        }
+    }
+
     private fun row(item: SetupItem): LinearLayout {
         val gap = dp(12)
-        val title = TextView(this).apply {
-            text = "${symbol(item.state)} ${getString(SetupText.title(item.step))}"
+        val badge = TextView(this).apply {
+            text = symbol(item.state)
+            textSize = 15f
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+            setTextColor(Color.WHITE)
+            background = card(color(item.state))
+        }
+        val name = TextView(this).apply {
+            setText(SetupText.title(item.step))
             textSize = 17f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(color(item.state))
+            setPadding(dp(10), 0, 0, 0)
+        }
+        val title = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, 0, 0, dp(4))
+            addView(badge, dp(28), dp(28))
+            addView(name)
         }
         val message = TextView(this).apply {
             textSize = 15f
@@ -162,12 +208,24 @@ class StatusActivity : Activity() {
             addView(title)
             addView(message)
             SetupText.action(item.action)?.let { label ->
-                addView(Button(this@StatusActivity).apply {
-                    setText(label)
+                val urgent = item.state == StepState.MISSING || item.state == StepState.PROBLEM
+                addView(button(label, if (urgent) RED else PAGE, if (urgent) Color.WHITE else BLUE).apply {
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+                    ).apply { topMargin = gap }
                     setOnClickListener { run(item.action) }
                 })
             }
         }
+    }
+
+    private fun button(label: Int, fill: Int, ink: Int) = Button(this).apply {
+        setText(label)
+        isAllCaps = false
+        textSize = 16f
+        setTextColor(ink)
+        stateListAnimator = null
+        background = RippleDrawable(ColorStateList.valueOf(ink and 0x33FFFFFF), card(fill), card(Color.WHITE))
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()

@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hevy Band Remote · demo</title>
+<meta name="description" content="Prueba en el navegador un mando para entrenamientos de Hevy en una Xiaomi Smart Band 10.">
+<meta name="theme-color" content="#0b1016">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f161d'/%3E%3Cpath d='M20 16v32M44 16v32M20 32h24' stroke='%234be08a' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: dark;
+  --page: #0b1016; --panel: #121a22; --line: #22303d; --text: #eaf1f8; --soft: #a3b4c5;
+  --go: #4be08a; --rest: #ffc35c; --info: #5ec8ff;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--page); color: var(--text);
+  font: 16px/1.55 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+}
+a { color: var(--info); }
+:focus-visible { outline: 3px solid var(--info); outline-offset: 3px; }
+main { max-width: 1080px; margin: 0 auto; padding: 48px 20px 64px; }
+h1 { margin: 0 0 12px; font-size: clamp(32px, 6vw, 52px); line-height: 1.05; letter-spacing: -.02em; text-wrap: balance; }
+h2 { margin: 0 0 4px; font-size: 20px; }
+.lead { max-width: 60ch; margin: 0; color: var(--soft); font-size: 18px; }
+
+.stage {
+  display: grid; grid-template-columns: minmax(0, 360px) auto; gap: 96px; align-items: center; justify-content: center;
+  margin: 40px 0; padding: 40px 48px; border-radius: 32px; background: var(--panel);
+}
+
+/* The phone: a lock screen with the notification that the real app reads. */
+.phone {
+  display: flex; flex-direction: column; width: 100%; min-height: 560px; padding: 44px 16px 20px;
+  border: 8px solid #05080b; border-radius: 48px; background: linear-gradient(170deg, #24415c, #14222f 55%, #0f1820);
+}
+.phone .time { font-size: 72px; font-weight: 300; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; }
+.phone .locked { margin: 8px 0 28px; color: #c4d3e2; text-align: center; font-size: 15px; }
+.notice { padding: 16px; border-radius: 24px; background: #eef2f6; color: #16202a; }
+.notice small { color: #4a5866; }
+.notice-title { margin: 6px 0 2px; font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.notice-text { margin: 0; min-height: 3.1em; color: #33404d; }
+.notice-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; min-height: 44px; }
+.notice button {
+  min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: #d3dde7; color: #16202a;
+  font: inherit; font-weight: 600; cursor: pointer; transition: background .15s, transform .15s;
+}
+.notice button:hover { background: #c1cedb; }
+.notice button.pressed { background: #1b7a43; color: #fff; transform: scale(.96); }
+.progress { margin-top: auto; padding: 0 8px; }
+.progress-track { height: 8px; border-radius: 4px; background: #ffffff24; overflow: hidden; }
+.progress-bar { width: 0; height: 100%; border-radius: 4px; background: var(--go); transition: width .4s ease-out; }
+.progress-text { margin: 8px 0 0; font-size: 14px; color: #c4d3e2; }
+
+/* The band: a 212 x 520 screen, like the real one. */
+.band { position: relative; padding: 76px 0; }
+.band::before {
+  content: ""; position: absolute; inset: 0 36px; border-radius: 28px;
+  background: linear-gradient(90deg, #1a232c, #2b3742 30%, #2b3742 70%, #1a232c);
+}
+.case { position: relative; padding: 9px; border-radius: 112px; background: linear-gradient(100deg, #4c5a67, #1c252d 30%, #1c252d 70%, #4c5a67); }
+.vela, .face { width: 212px; height: 520px; border-radius: 104px; overflow: hidden; background: #000; }
+.vela { font-size: 16px; line-height: 1.3; user-select: none; }
+.vela div { display: flex; flex-shrink: 0; }
+.vela text { display: block; flex-shrink: 0; }
+.vela [role=button] { cursor: pointer; transition: filter .12s; }
+.vela [role=button]:active { filter: brightness(1.3); }
+.vela :focus-visible { outline-offset: -3px; }
+.vela .countdown { line-height: 66px; font-variant-numeric: tabular-nums; }
+.face {
+  position: absolute; inset: 9px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px;
+  border: 0; color: #fff; font: inherit; cursor: pointer;
+}
+.face .time { font-size: 54px; font-weight: 300; }
+.face span:last-child { width: 130px; color: var(--go); }
+@keyframes buzz { 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
+.buzz { animation: buzz .09s 3; }
+
+.modes { margin: 0; padding: 0; border: 0; }
+.modes legend { padding: 0; font-size: 20px; font-weight: 700; }
+.modes div { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+.modes label { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 1px solid var(--line); border-radius: 22px; cursor: pointer; }
+.modes label:has(:checked) { border-color: var(--go); background: #173626; }
+.modes label:has(:focus-visible) { outline: 3px solid var(--info); outline-offset: 3px; }
+.modes input { margin: 0; accent-color: var(--go); }
+.hint { margin: 0; color: var(--soft); min-height: 3.1em; }
+
+.messages { margin-top: 24px; }
+.messages p { margin: 0 0 12px; color: var(--soft); }
+.log { height: 260px; margin: 0; padding: 8px 20px; overflow: auto; list-style: none; border-radius: 20px; background: var(--panel); font-size: 14px; }
+.log li { display: grid; grid-template-columns: 130px 170px 1fr; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.log b { font-weight: 600; }
+.log li.from-band b { color: var(--go); }
+.log li.from-phone b { color: var(--info); }
+.log code { overflow: hidden; color: var(--soft); text-overflow: ellipsis; white-space: nowrap; }
+footer { margin-top: 40px; color: var(--soft); font-size: 14px; }
+
+@media (max-width: 800px) {
+  .stage { grid-template-columns: minmax(0, 360px); justify-items: center; gap: 32px; padding: 24px 12px; }
+  .band { order: -1; }
+  .phone { min-height: 0; gap: 0; }
+  .progress { margin-top: 24px; }
+  .log li { grid-template-columns: 1fr 1fr; }
+  .log code { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) { *, ::before { animation: none !important; transition: none !important; } }
+
+/* Styles of the real page, copied by build.py. Nested, so they stay inside the band. */
+.vela {
+/*VELA_CSS*/
+}
+</style>
+<script type="importmap">{/*IMPORTS*/}</script>
+</head>
+<body>
+<main>
+  <h1>Tu entreno, desde la muñeca</h1>
+  <p class="lead">Completa series y controla el descanso en la pulsera sin sacar el móvil. Toca los botones de cualquiera de los dos: van a la vez.</p>
+
+  <noscript><p>La demo necesita JavaScript.</p></noscript>
+  <div class="demo" hidden>
+    <section class="stage" aria-label="Demo">
+      <div class="phone">
+        <div class="time"></div>
+        <p class="locked">Bloqueado, en el bolsillo</p>
+        <div class="notice">
+          <small>Aviso del entrenamiento (simulado)</small>
+          <p class="notice-title"></p>
+          <p class="notice-text"></p>
+          <div class="notice-actions"><button class="restart" hidden>Empezar otra vez</button></div>
+        </div>
+        <div class="progress">
+          <div class="progress-track"><div class="progress-bar"></div></div>
+          <p class="progress-text"></p>
+        </div>
+      </div>
+      <div class="band">
+        <div class="case">
+          <div class="vela"></div>
+          <button class="face" hidden><span class="time"></span><span>Toca para abrir la app</span></button>
+        </div>
+      </div>
+    </section>
+
+    <fieldset class="modes">
+      <legend>¿Y si algo falla?</legend>
+      <div>
+        <label><input type="radio" name="mode" value="normal" checked>Todo bien</label>
+        <label><input type="radio" name="mode" value="slow">Hevy no responde</label>
+        <label><input type="radio" name="mode" value="off">Sin conexión</label>
+      </div>
+      <p class="hint" aria-live="polite"></p>
+    </fieldset>
+
+    <section class="messages">
+      <h2>Lo que se dicen</h2>
+      <p>Cada toque viaja con la versión de la pantalla que estabas viendo. Si ha cambiado, el móvil lo rechaza.</p>
+      <ul class="log" tabindex="0" aria-label="Mensajes entre pulsera y móvil"></ul>
+    </section>
+  </div>
+
+  <footer>
+    La pulsera de esta página ejecuta el mismo código que la real. El móvil y el entrenamiento son simulados, y no se envía nada a ningún sitio.
+    Proyecto independiente, sin relación con Hevy ni con Xiaomi. <a href="https://github.com/DavidCOAlmagro/hevy-band-remote">Código en GitHub</a>
+  </footer>
+</main>
+<script type="module">import 'app.js'</script>
+</body>
+</html>

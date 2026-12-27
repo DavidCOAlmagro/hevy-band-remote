@@ -9,11 +9,13 @@
             <action android:name="com.xiaomi.wearable.XMS_WEARABLE_SERVICE" />
         </intent>
     </queries>
-    <application android:name=".HevyRemoteApplication" android:label="Hevy Remote">
+    <application android:name=".HevyRemoteApplication"
+        android:icon="@mipmap/ic_launcher"
+        android:label="Hevy Remote">
         <activity
             android:name=".StatusActivity"
             android:exported="true"
-            android:theme="@android:style/Theme.Material.Light.NoActionBar">
+            android:theme="@style/StatusTheme">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
