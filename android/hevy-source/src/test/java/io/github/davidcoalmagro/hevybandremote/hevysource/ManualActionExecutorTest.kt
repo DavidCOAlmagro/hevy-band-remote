@@ -257,6 +257,37 @@ class ManualActionExecutorTest {
         assertEquals(listOf(ManualHevyAction.COMPLETE_SET), rig.sends)
     }
 
+    @Test
+    fun aSentSetOrRestThatHevyRepublishesIsNotSentAgain() {
+        for ((shown, action) in listOf(set to ManualHevyAction.COMPLETE_SET, rest to ManualHevyAction.SKIP_REST)) {
+            val rig = Rig(shown)
+            rig.confirm(action, delayed = false)
+            rig.advanceBy(300)
+            rig.update(null)
+            rig.advanceBy(300)
+            // Same set again, with other weight: Hevy may still be working on the first send.
+            rig.update(shown.copy(target = shown.target.copy(setDescription = "edited")))
+            rig.advanceBy(9_000)
+            assertNull(rig.executor.prepare(action))
+            assertFalse(rig.screen.canConfirm)
+            rig.advanceBy(1_000)
+            assertTrue(rig.screen.canConfirm)
+            assertEquals(listOf(action), rig.sends)
+        }
+    }
+
+    @Test
+    fun aSetThatComesBackAfterAnotherOneCanBeSentAtOnce() {
+        val rig = Rig(set)
+        rig.confirm(ManualHevyAction.COMPLETE_SET, delayed = false)
+        rig.advanceBy(1_000)
+        rig.update(rest)
+        rig.advanceBy(1_000)
+        rig.update(set) // unmarked in Hevy
+        rig.confirm(ManualHevyAction.COMPLETE_SET, delayed = false)
+        assertEquals(2, rig.sends.size)
+    }
+
     private fun broadcast(action: String): PendingIntent = PendingIntent.getBroadcast(
         RuntimeEnvironment.getApplication(),
         0,

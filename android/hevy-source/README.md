@@ -103,6 +103,8 @@ descanso y ±15 s. El estado (con peso, repeticiones y cuenta atrás) y la revis
   y se rechaza todo comando. Sin aviso, `none`.
 - No hay reintentos: un envío fallido da `failed` y uno sin cambio observado en 3 s da `unconfirmed`.
 - `confirmed` solo se envía cuando el ejecutor observa el cambio esperado en Hevy.
+- Tras completar una serie u omitir un descanso, el ejecutor no repite la acción durante 10 s si Hevy retira su aviso y vuelve a
+  mostrar lo mismo.
 
 ## Pruebas
 

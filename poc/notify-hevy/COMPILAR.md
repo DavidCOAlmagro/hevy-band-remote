@@ -37,12 +37,15 @@ Nada de esto va a Git ni a la CI: se hace en **copias fuera del repositorio**. L
 6. Compila con JDK 17 (ver [DEVELOPMENT.md](../../docs/setup/DEVELOPMENT.md)):
 
    ```powershell
-   .\gradlew.bat clean :app:testDebugUnitTest :app:assembleDebug
+   .\gradlew.bat clean :app:testDebugUnitTest :app:assembleRelease
    ```
 
    Lanza una sola compilación a la vez: dos en paralelo sobre la misma copia dejaron un APK sin su pantalla principal.
 
-7. Gradle firma con la clave de depuración de Android, que no es la de la pulsera. Vuelve a firmar el APK con el mismo
+   Usa `assembleRelease`: un APK de depuración deja inspeccionar la app desde un PC con la depuración USB autorizada. Si Gradle
+   falla, para ahí: en `outputs` puede quedar el APK de la vez anterior.
+
+7. Gradle deja `app-release-unsigned.apk` sin firmar. Firma el APK con el mismo
    par `private.pem` y `certificate.pem` que usa el RPK, y borra después el `.pk8`:
 
    ```powershell
@@ -50,7 +53,7 @@ Nada de esto va a Git ni a la CI: se hace en **copias fuera del repositorio**. L
    ```
 
    ```powershell
-   & "<sdk>\build-tools\<versión>\apksigner.bat" sign --key private.pk8 --cert certificate.pem --out hevy-privado.apk app-debug.apk
+   & "<sdk>\build-tools\<versión>\apksigner.bat" sign --key private.pk8 --cert certificate.pem --out hevy-privado.apk app-release-unsigned.apk
    ```
 
 8. Instala el APK con `adb install -r <ruta>\hevy-privado.apk`.

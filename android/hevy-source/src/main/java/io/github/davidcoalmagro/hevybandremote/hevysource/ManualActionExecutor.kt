@@ -58,6 +58,8 @@ class ManualActionExecutor internal constructor(
     private var confirmationId = 0L
     private var sentOnceRevision: Long? = null
     private var sentOncePublication: Long? = null
+    private var sentOnceTarget: ManualWorkoutTarget? = null
+    private var sentOnceAt = 0L
     private var request: Request? = null
     private var nextConfirmAt = 0L
     private val results = ArrayDeque<ManualActionResult>()
@@ -171,6 +173,7 @@ class ManualActionExecutor internal constructor(
         }
         if (differentTarget || timerJumped) revision++
         if (differentTarget || timerChanged) lastTimerChangeAt = now
+        if (current != null && !isSentTarget(current.target)) sentOnceTarget = null
         reading = current
     }
 
@@ -203,6 +206,9 @@ class ManualActionExecutor internal constructor(
         if (confirmed.action == ManualHevyAction.COMPLETE_SET || confirmed.action == ManualHevyAction.SKIP_REST) {
             sentOnceRevision = confirmed.revision
             sentOncePublication = current.reading.postedAtMillis
+            sentOnceTarget = current.reading.target
+            sentOnceAt = attemptedAt
+            schedule(REPUBLISHED_MILLIS, ::publish)
         }
         confirmed.before = current.reading
         confirmed.sentAt = attemptedAt
@@ -220,7 +226,15 @@ class ManualActionExecutor internal constructor(
 
     private fun canConfirm(): Boolean =
         reading != null && request == null && sentOnceRevision != revision && sentOncePublication != reading?.postedAtMillis &&
-            !restExpired() && monotonicMillis() >= nextConfirmAt
+            !justSent() && !restExpired() && monotonicMillis() >= nextConfirmAt
+
+    // Hevy may take its notification away and show the same set again before it applies the send.
+    // That is a new revision and a new publication, but sending again could complete two sets.
+    private fun justSent(): Boolean =
+        sentOnceTarget != null && monotonicMillis() - sentOnceAt < REPUBLISHED_MILLIS
+
+    private fun isSentTarget(target: ManualWorkoutTarget): Boolean =
+        sentOnceTarget?.let { it.resting == target.resting && it.isSameSet(target) } == true
 
     private fun restExpired(): Boolean {
         val remaining = reading?.remainingSeconds ?: return false
@@ -270,10 +284,14 @@ class ManualActionExecutor internal constructor(
         const val DELAY_MILLIS = 10_000L
         const val DOUBLE_TAP_MILLIS = 1_500L
         const val OBSERVATION_MILLIS = 3_000L
+        const val REPUBLISHED_MILLIS = 10_000L
     }
 }
 
 private const val TIMER_DRIFT_SECONDS = 2L
+
+private fun ManualWorkoutTarget.isSameSet(other: ManualWorkoutTarget): Boolean =
+    exercise == other.exercise && setNumber == other.setNumber && setTotal == other.setTotal
 
 private fun showsExpectedChange(
     action: ManualHevyAction,
@@ -284,7 +302,7 @@ private fun showsExpectedChange(
     val previousTarget = before.target
     val target = current.target
     val sameExercise = target.exercise == previousTarget.exercise
-    val sameSet = sameExercise && target.setNumber == previousTarget.setNumber && target.setTotal == previousTarget.setTotal
+    val sameSet = target.isSameSet(previousTarget)
     val elapsedSeconds = elapsedMillis / 1_000
     return when (action) {
         ManualHevyAction.COMPLETE_SET ->
