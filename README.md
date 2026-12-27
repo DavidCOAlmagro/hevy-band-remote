@@ -1,101 +1,96 @@
-# hevy-band-remote
+<p align="center">
+  <img src="docs/images/portada.png" alt="Tres pantallas de la pulsera: la serie, la confirmación y el descanso" width="860">
+</p>
 
-Mando local para los entrenamientos de [Hevy](https://www.hevyapp.com/) desde una **Xiaomi Smart Band 10**: ver ejercicio, serie y descanso, y completar series sin sacar el móvil del bolsillo.
+<p align="center">
+  <a href="https://github.com/DavidCOAlmagro/hevy-band-remote/actions/workflows/android.yml"><img src="https://github.com/DavidCOAlmagro/hevy-band-remote/actions/workflows/android.yml/badge.svg?branch=main" alt="Estado de Android"></a>
+  <a href="https://github.com/DavidCOAlmagro/hevy-band-remote/actions/workflows/wearable.yml"><img src="https://github.com/DavidCOAlmagro/hevy-band-remote/actions/workflows/wearable.yml/badge.svg?branch=main" alt="Estado de la pulsera"></a>
+  <a href="https://github.com/DavidCOAlmagro/hevy-band-remote/actions/workflows/demo.yml"><img src="https://github.com/DavidCOAlmagro/hevy-band-remote/actions/workflows/demo.yml/badge.svg?branch=main" alt="Estado de la demo"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-MIT-4be08a" alt="Licencia MIT"></a>
+</p>
 
-> **Estado: investigación (M0).** Todavía **no hay aplicación**. Solo se ha leído información del móvil y de la pulsera; no se ha instalado ni ejecutado nada en ellos.
+Un mando para los entrenamientos de [Hevy](https://www.hevyapp.com/) en una **Xiaomi Smart Band 10**. Ves el ejercicio, la serie y el descanso en la muñeca, y completas series sin sacar el móvil del bolsillo.
 
-## Qué quiere conseguir
+<h3 align="center">
+  <a href="https://davidcoalmagro.github.io/hevy-band-remote/">▶ Probar la demo</a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/DavidCOAlmagro/hevy-band-remote/releases/latest/download/hevy-band-remote-demo.html">⬇ Descargarla</a>
+</h3>
 
-- Completar una serie, omitir el descanso y sumar o restar 15 s desde la muñeca, también con el móvil bloqueado.
-- Ver ejercicio, serie, peso, repeticiones y descanso restante.
-- Sin Hevy Pro, sin root, sin modificar Hevy ni Mi Fitness, sin servidores y sin permiso de Internet.
+<p align="center">
+  No necesitas ni pulsera ni móvil. La descarga es un solo archivo que se abre con doble clic en el navegador.
+</p>
 
-## Cómo funcionará (provisional)
+<p align="center">
+  <img src="docs/images/demo.gif" alt="Se completa una serie desde la pulsera, el móvil lo refleja y empieza el descanso" width="700">
+</p>
+
+> **In English.** This is a remote control for [Hevy](https://www.hevyapp.com/) workouts that runs on a Xiaomi Smart Band 10. An Android app reads Hevy's workout notification and presses its buttons when you tap the band. The demo runs the band's own screen code in your browser, with a simulated phone. The interface and the documentation are in Spanish.
+
+## Qué hace
+
+- **Completa series** desde la muñeca, con una confirmación para evitar toques sin querer.
+- **Controla el descanso**: cuenta atrás, −15 s, +15 s y omitir.
+- **No inventa resultados**: solo dice «Hecho» cuando ha visto el cambio en Hevy. Si no lo ve, dice «Sin confirmar».
+- **Se reconecta sola** si se corta el enlace con el móvil.
+- **Respeta tu privacidad**: la app no pide permiso de Internet, no necesita root y no modifica Hevy.
+
+## Cómo funciona
 
 ```mermaid
 flowchart LR
-  H["Hevy<br/>notificación del entrenamiento"] <--> A["App Android propia<br/>lee y pulsa sus botones"]
-  A <-- "SDK oficial de Xiaomi" --> M["Mi Fitness"]
-  M <-- Bluetooth --> B["App propia en la Band 10"]
+  H["Hevy<br/>aviso del entrenamiento"] <-->|lee y pulsa sus botones| A["App Android<br/>Kotlin"]
+  A <-->|mensajes JSON| N["Notify for Xiaomi"]
+  N <-->|Bluetooth| B["App de la pulsera<br/>JavaScript, Vela"]
 ```
 
-1. Hevy publica una notificación mientras entrenas, con botones.
-2. Nuestra app Android la lee (`NotificationListenerService`) y puede pulsar esos botones.
-3. Se comunica con una app propia en la pulsera a través de Mi Fitness.
+Hevy muestra un aviso con botones mientras entrenas. La app Android lo lee y manda a la pulsera lo que hay en pantalla. Cuando tocas un botón en la muñeca, la app pulsa el botón equivalente del aviso.
 
-**Plan B**, si Mi Fitness no acepta apps de terceros: usar el control de música de la pulsera, sin instalar nada en ella.
+Lo difícil es no marcar nunca una serie que no toca. Cada toque lleva la versión de la pantalla que estabas viendo, y el móvil lo rechaza si ya ha cambiado. Tampoco se aceptan órdenes repetidas ni dos a la vez. Todo está descrito en el [protocolo](protocol/README.md).
 
-## Qué se sabe ya
+## La app del móvil
 
-| Pregunta | Respuesta | Estado |
-| --- | --- | --- |
-| ¿Live Activity es gratis? | Sí, según Hevy | Documentado |
-| ¿Hay botones que otra app pueda pulsar? | Serie: "Completar serie". Descanso: "Omitir", "-15s", "+15s". Todos sin abrir pantalla | Visto en el móvil, sin ejecutar |
-| ¿Se pueden leer ejercicio, peso y descanso? | Título y texto vienen vacíos; habría que leer las vistas propias de Hevy | **Por probar** (#9, #12) |
-| ¿Funciona bloqueado? | No se sabe | **Por probar** (#15) |
-| ¿Mi Fitness global acepta nuestra app? | El servicio existe y es accesible | **Por probar** (#22) |
-| ¿Se puede instalar una app en la Band 10? | Sí según otros proyectos, con instaladores de terceros | **Por probar** (#21) |
-| ¿Editar peso y reps desde la pulsera? | Hevy dice que se hace en la app | Bloqueado (#49) |
+Dice de un vistazo si está todo listo y, si falta algo, lleva al ajuste que lo arregla.
 
-Detalle en [viabilidad](docs/research/FEASIBILITY.md) e [investigación](docs/research/FINDINGS.md).
+<p align="center">
+  <img src="docs/images/app-lista.png" alt="App del móvil con todo listo" width="260">
+  &nbsp;&nbsp;
+  <img src="docs/images/app-falta.png" alt="App del móvil cuando faltan permisos y aplicaciones" width="260">
+</p>
 
-## Dispositivos de referencia
+## Estado
 
-| | Versión |
+| | |
 | --- | --- |
-| Pulsera | Xiaomi Smart Band 10 (M2459B1), SO 3.2.7, 212×520 |
-| Móvil | Android 17, sin root |
-| Hevy | 3.2.8, cuenta gratuita |
-| Mi Fitness | Global (`com.xiaomi.wearable`) 3.60.0i |
+| ✅ | Completar series y controlar el descanso en una Smart Band 10 real, con Hevy 3.6.2 en español |
+| ✅ | Más de 200 pruebas automáticas entre Android, la pulsera y la demo |
+| ✅ | [Revisión de seguridad](https://github.com/DavidCOAlmagro/hevy-band-remote/issues/43) del código y de los permisos |
+| ⏳ | [Entrenamiento completo de una hora](https://github.com/DavidCOAlmagro/hevy-band-remote/issues/44) |
+| ❌ | Cambiar peso y repeticiones: el aviso de Hevy [no tiene botones para eso](https://github.com/DavidCOAlmagro/hevy-band-remote/issues/49) |
 
-Nada garantiza que otras versiones se comporten igual.
+## Usarla con tu pulsera
 
-## Documentación
+No hay una app lista para instalar. El enlace con la pulsera usa una biblioteca de Notify que no se puede redistribuir, así que cada persona tiene que compilar su copia con [esta guía](poc/notify-hevy/COMPILAR.md). Solo está probada con la Smart Band 10, y conviene leer antes los [riesgos de instalar apps en la pulsera](docs/adr/0005-instalacion-rpk.md).
 
-| Quiero… | Documento |
+## El código
+
+| Carpeta | Contenido |
 | --- | --- |
-| Entender el diseño | [Arquitectura](docs/architecture/ARCHITECTURE.md), [ADR](docs/adr/README.md), [protocolo](protocol/README.md) |
-| Saber cómo hacer las apps | [Guía de desarrollo](docs/setup/DEVELOPMENT.md) |
-| Ver repos, herramientas y trucos | [Recursos](docs/research/RESOURCES.md) |
-| Ver de dónde sale cada dato | [Investigación](docs/research/FINDINGS.md) |
-| Ver qué se exige | [Requisitos](docs/requirements/REQUIREMENTS.md) |
-| Probar con móvil y pulsera | [USER_SETUP](docs/setup/USER_SETUP.md) y [pruebas físicas](docs/testing/PHYSICAL_TESTS.md) |
-| Saber el orden de trabajo | [Plan](docs/architecture/PLAN.md); el estado vive en las issues |
-| Trabajar como agente | [AGENTS.md](AGENTS.md) y [prompt para una issue](docs/setup/AGENT_PROMPT.md) |
+| [`android/`](android/README.md) | App del móvil, en Kotlin |
+| [`wearable/`](wearable/README.md) | App de la pulsera, en JavaScript para Vela |
+| [`protocol/`](protocol/README.md) | Mensajes entre las dos: esquema y ejemplos |
+| `demo/` | La demo del navegador, que usa la pantalla real de `wearable/` |
+| [`docs/`](docs/architecture/ARCHITECTURE.md) | Arquitectura, [decisiones](docs/adr/README.md), [requisitos](docs/requirements/REQUIREMENTS.md) e [investigación](docs/research/FINDINGS.md) |
+| `poc/` | Pruebas de concepto con las que se eligió cada vía |
 
-## Estructura
-
-```text
-android/    app Android (vacío hasta la issue #7)
-wearable/   app de la pulsera (vacío hasta la issue #18)
-protocol/   mensajes entre ambas: esquema y ejemplos
-tools/      comprobaciones del repositorio
-tests/      pruebas que cruzan módulos
-docs/       investigación, arquitectura, requisitos, guías y ADR
-```
-
-## Comprobar el repositorio
+Para generar la demo en tu equipo solo hace falta Python. Queda en `demo/dist/index.html`:
 
 ```sh
-python tools/check_repo.py
-pip install jsonschema
-python tools/check_protocol.py
+python demo/build.py
 ```
 
-## Hoja de ruta
-
-| Milestone | Qué demuestra |
-| --- | --- |
-| M0 | Versiones conocidas y vía de instalación decidida |
-| M1 | PoC 1 y 2: leer Hevy y ejecutar sus acciones |
-| M2 | PoC 3 y 4a: app propia en la pulsera y canal oficial |
-| M3 | PoC 4: mensajes en ambos sentidos |
-| M4 | PoC 5 y MVP |
-| M5 | Batería, latencia y estabilidad |
-| M6 | Vibración, idiomas, otros modelos y publicación |
-
-El MVP **no empieza** hasta que las pruebas de concepto pasen.
+Cada módulo explica en su README cómo pasar sus pruebas. Si quieres colaborar, empieza por [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Aviso
 
-Proyecto independiente, sin relación con Hevy ni con Xiaomi. Instalar apps de terceros en la pulsera tiene riesgos: lee antes el [ADR-0005](docs/adr/0005-instalacion-rpk.md). Código propio bajo [MIT](LICENSE); el SDK de Xiaomi es propietario y no se distribuye aquí.
+Proyecto personal e independiente, sin relación con Hevy ni con Xiaomi, que son marcas de sus dueños. El código propio tiene licencia [MIT](LICENSE). Las bibliotecas de Xiaomi y de Notify son propietarias y no se distribuyen aquí.

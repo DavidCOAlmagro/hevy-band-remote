@@ -1,0 +1,60 @@
+name: demo
+
+on:
+  pull_request:
+    paths:
+      - 'demo/**'
+      - 'wearable/src/**'
+      - '.github/workflows/demo.yml'
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: node --test demo/phone.test.mjs
+      - run: python3 demo/build.py
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: demo/dist
+
+  # GitHub Pages only works while the repository is public.
+  pages:
+    if: github.ref == 'refs/heads/main' && !github.event.repository.private
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: deploy
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 demo/build.py && mv demo/dist/index.html hevy-band-remote-demo.html
+      - run: gh release create "$GITHUB_REF_NAME" hevy-band-remote-demo.html --title "Hevy Band Remote $GITHUB_REF_NAME" --notes "Descarga **hevy-band-remote-demo.html** y ábrelo con doble clic. No necesita instalación, pulsera ni móvil."
+        env:
+          GH_TOKEN: ${{ github.token }}

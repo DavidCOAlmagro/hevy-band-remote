@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="setup_title">Estado de Hevy Remote</string>
+    <string name="setup_heading">Hevy Remote</string>
+    <string name="setup_subtitle">Tu entreno de Hevy, desde la pulsera</string>
     <string name="setup_ready">Todo listo. Empieza un entrenamiento en Hevy.</string>
     <string name="setup_training">Todo listo. Entrenamiento en marcha.</string>
     <string name="setup_attention">Falta algo para que funcione. Revisa lo marcado.</string>
@@ -24,7 +26,7 @@
     <string name="setup_band_standby">Sin entrenamiento: el canal se abrirá al empezar uno.</string>
     <string name="setup_band_problem">No se alcanza la pulsera. Acércala, activa el Bluetooth y comprueba que Notify está abierta. Se reintenta sola.</string>
     <string name="setup_band_unavailable">Esta compilación no incluye el canal con la pulsera.</string>
-    <string name="setup_band_app_unknown">El móvil no puede comprobarlo. Si no aparece nada al empezar, abre Hevy Remote en la pulsera.</string>
+    <string name="setup_band_app_unknown">El móvil no puede comprobarlo. Si no aparece nada al empezar, abre la app en la pulsera.</string>
     <string name="setup_workout_ok">Entrenamiento de Hevy detectado.</string>
     <string name="setup_workout_standby">No hay entrenamiento. Empieza uno en Hevy.</string>
     <string name="setup_workout_problem">Hevy muestra un aviso que no se entiende (otra versión o idioma). Los botones quedan desactivados.</string>
