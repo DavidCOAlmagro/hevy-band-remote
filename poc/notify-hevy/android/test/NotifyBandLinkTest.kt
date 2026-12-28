@@ -4,6 +4,7 @@ import android.app.Application
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,19 +23,34 @@ class NotifyBandLinkTest {
         var failReceiver = false
         var failSend = false
         var throwOnReceiver = false
+        var throwOnRemove = false
+        var answersNodes = true
+        var answersReceiver = true
+        var resets = 0
         var onBytes: ((ByteArray) -> Unit)? = null
         val sent = mutableListOf<Pair<String, ByteArray>>()
         val removed = mutableListOf<String>()
 
-        override fun connectedNodeIds(onResult: (List<String>?) -> Unit) = onResult(nodes)
+        override fun connectedNodeIds(onResult: (List<String>?) -> Unit) {
+            if (answersNodes) onResult(nodes)
+        }
 
         override fun addReceiver(nodeId: String, onBytes: (ByteArray) -> Unit, onReady: () -> Unit, onError: () -> Unit) {
             this.onBytes = onBytes
             if (throwOnReceiver) throw IllegalStateException("no service")
+            if (!answersReceiver) return
             if (failReceiver) onError() else onReady()
         }
 
+        // The stuck client works again only after this, as seen when Play updated Notify.
+        override fun reset() {
+            resets++
+            answersNodes = true
+            answersReceiver = true
+        }
+
         override fun removeReceiver(nodeId: String) {
+            if (throwOnRemove) throw IllegalStateException("no service")
             removed += nodeId
         }
 
@@ -185,8 +201,52 @@ class NotifyBandLinkTest {
         adapter.open(rec)
         transport.onServiceLost()
         assertEquals(listOf(LinkState.CONNECTED, LinkState.DISCONNECTED), rec.states)
+        assertEquals(1, transport.resets)
         adapter.close()
-        transport.onServiceLost()
+        assertEquals("the receiver died with Notify", emptyList<String>(), transport.removed)
+        transport.onServiceLost() // with no workout too: the next one must find a clean client
+        assertEquals(2, transport.resets)
         assertEquals(2, rec.states.size)
+    }
+
+    @Test
+    fun aClientThatNeverAnswersIsResetOnCloseAndTheNextOpenConnects() {
+        listOf<(FakeTransport) -> Unit>({ it.answersNodes = false }, { it.answersReceiver = false }).forEach { mute ->
+            val transport = FakeTransport().also(mute)
+            val adapter = link(transport)
+            val first = Recorder()
+            adapter.open(first)
+            assertTrue(first.states.isEmpty())
+            adapter.close() // the controller does it after 20 s without an answer
+            assertEquals(1, transport.resets)
+
+            val second = Recorder()
+            adapter.open(second)
+            assertEquals(listOf(LinkState.CONNECTED), second.states)
+            adapter.close()
+            assertEquals(1, transport.resets)
+        }
+    }
+
+    @Test
+    fun aStuckClientIsResetEvenIfRemovingTheReceiverFails() {
+        val transport = FakeTransport().apply { answersReceiver = false; throwOnRemove = true }
+        val adapter = link(transport)
+        adapter.open(Recorder())
+        assertThrows(IllegalStateException::class.java) { adapter.close() } // ChannelController ignores it
+        assertEquals(1, transport.resets)
+    }
+
+    @Test
+    fun anAnswerOfAnyKindDoesNotReset() {
+        val answers = listOf<(FakeTransport) -> Unit>({}, { it.nodes = null }, { it.nodes = emptyList() }, { it.failReceiver = true })
+        answers.forEach { set ->
+            val transport = FakeTransport().also(set)
+            val adapter = link(transport)
+            adapter.open(Recorder())
+            adapter.close()
+            adapter.close()
+            assertEquals(0, transport.resets)
+        }
     }
 }

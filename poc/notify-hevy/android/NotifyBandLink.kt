@@ -25,6 +25,9 @@ interface NotifyTransport {
     fun removeReceiver(nodeId: String)
 
     fun send(nodeId: String, bytes: ByteArray)
+
+    /** Forgets the connection with Notify and everything queued in it. The next call starts a new one. */
+    fun reset()
 }
 
 /**
@@ -47,20 +50,31 @@ class NotifyBandLink(
     private var silentTurns = 0
     private var failedQueries = 0
 
+    /** True from [open] until Notify says anything, good or bad. A stuck client never does. */
+    private var unanswered = false
+
     init {
         transport.onServiceLost = {
             val lost = listener
-            onMain { if (lost != null && lost === listener) lost.onState(LinkState.DISCONNECTED) }
+            onMain {
+                transport.reset()
+                if (lost != null && lost === listener) {
+                    nodeId = null // the receiver died with Notify: removing it would only wake the client again
+                    lost.onState(LinkState.DISCONNECTED)
+                }
+            }
         }
     }
 
     override fun open(listener: BandLink.Listener) {
         this.listener = listener
+        unanswered = true
         transport.connectedNodeIds { ids ->
             onMain {
                 if (this.listener !== listener) return@onMain // closed or reopened meanwhile
                 val id = ids?.singleOrNull()
                 if (id == null) {
+                    unanswered = false
                     listener.onState(LinkState.DISCONNECTED)
                     return@onMain
                 }
@@ -72,6 +86,7 @@ class NotifyBandLink(
                         onReady = {
                             onMain {
                                 if (this.listener === listener) {
+                                    unanswered = false
                                     silentTurns = SILENT_TURNS
                                     failedQueries = 0
                                     listener.onState(LinkState.CONNECTED)
@@ -79,7 +94,14 @@ class NotifyBandLink(
                                 }
                             }
                         },
-                        onError = { onMain { if (this.listener === listener) listener.onState(LinkState.DISCONNECTED) } },
+                        onError = {
+                            onMain {
+                                if (this.listener === listener) {
+                                    unanswered = false
+                                    listener.onState(LinkState.DISCONNECTED)
+                                }
+                            }
+                        },
                     )
                 } catch (_: RuntimeException) {
                     listener.onState(LinkState.DISCONNECTED) // this runs later than open(), so nobody else catches it
@@ -94,7 +116,12 @@ class NotifyBandLink(
         nodeId = null
         wake?.cancel()
         wake = null
-        id?.let { transport.removeReceiver(it) }
+        try {
+            id?.let { transport.removeReceiver(it) }
+        } finally {
+            if (unanswered) transport.reset()
+            unanswered = false
+        }
     }
 
     override fun send(payload: ByteArray): Boolean {
