@@ -85,7 +85,7 @@ class SetupChecklistTest {
         assertEquals(StepState.OK, states(ready)[SetupStep.BAND])
         val retrying = SetupChecklist.evaluate(ready.copy(channel = ChannelStatus.WAITING)).first { it.step == SetupStep.BAND }
         assertEquals(StepState.PROBLEM, retrying.state)
-        assertEquals(SetupAction.OPEN_BLUETOOTH, retrying.action)
+        assertEquals(SetupAction.OPEN_NOTIFY, retrying.action)
 
         assertEquals(StepState.STANDBY, states(ready.copy(workout = WorkoutSignal.NONE))[SetupStep.WORKOUT])
         val unknown = SetupChecklist.evaluate(ready.copy(workout = WorkoutSignal.UNKNOWN_FORMAT)).first { it.step == SetupStep.WORKOUT }

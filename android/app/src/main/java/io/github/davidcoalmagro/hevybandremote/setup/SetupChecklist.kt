@@ -25,7 +25,7 @@ enum class SetupAction {
     INSTALL_HEVY,
     OPEN_HEVY,
     INSTALL_NOTIFY,
-    OPEN_BLUETOOTH,
+    OPEN_NOTIFY,
 
     /** No button: the text already says what to do. */
     NONE,
@@ -91,7 +91,7 @@ object SetupChecklist {
         SetupStep.NOTIFICATION_ACCESS -> if (state == StepState.MISSING) SetupAction.OPEN_NOTIFICATION_ACCESS else SetupAction.NONE
         SetupStep.HEVY -> if (state == StepState.MISSING) SetupAction.INSTALL_HEVY else SetupAction.OPEN_HEVY
         SetupStep.NOTIFY -> if (state == StepState.MISSING) SetupAction.INSTALL_NOTIFY else SetupAction.NONE
-        SetupStep.BAND -> if (state == StepState.PROBLEM) SetupAction.OPEN_BLUETOOTH else SetupAction.NONE
+        SetupStep.BAND -> if (state == StepState.PROBLEM) SetupAction.OPEN_NOTIFY else SetupAction.NONE
         SetupStep.BAND_APP -> SetupAction.NONE
         SetupStep.WORKOUT -> if (state == StepState.OK) SetupAction.NONE else SetupAction.OPEN_HEVY
     }

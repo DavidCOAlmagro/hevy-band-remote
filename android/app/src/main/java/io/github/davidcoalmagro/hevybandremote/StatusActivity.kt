@@ -256,7 +256,7 @@ class StatusActivity : Activity() {
             SetupAction.INSTALL_HEVY -> store(HEVY)
             SetupAction.OPEN_HEVY -> packageManager.getLaunchIntentForPackage(HEVY)
             SetupAction.INSTALL_NOTIFY -> store(NOTIFY)
-            SetupAction.OPEN_BLUETOOTH -> Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
+            SetupAction.OPEN_NOTIFY -> packageManager.getLaunchIntentForPackage(NOTIFY)
             SetupAction.NONE -> return
         }
         try {

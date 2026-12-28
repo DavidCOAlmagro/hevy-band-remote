@@ -37,7 +37,7 @@ object SetupText {
         SetupAction.INSTALL_HEVY -> R.string.setup_action_install_hevy
         SetupAction.OPEN_HEVY -> R.string.setup_action_open_hevy
         SetupAction.INSTALL_NOTIFY -> R.string.setup_action_install_notify
-        SetupAction.OPEN_BLUETOOTH -> R.string.setup_action_open_bluetooth
+        SetupAction.OPEN_NOTIFY -> R.string.setup_action_open_notify
         SetupAction.NONE -> null
     }
 }

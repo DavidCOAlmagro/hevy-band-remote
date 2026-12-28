@@ -21,6 +21,7 @@ Nada de esto va a Git ni a la CI: se hace en **copias fuera del repositorio**. L
    (`xms-wearable-sdk/app/libs/`). No sirve el que baja `fetch-xiaomi-sdk.ps1`: se llama igual, pero es el de Xiaomi y se
    conecta a Mi Fitness. Compruébalo con `Get-FileHash`; el de Notify es
    `173220d1e000e3d968e9bf2119bd2837bdd125919cdfdbc881af894c88589278`.
+   `WearableTransport.kt` usa nombres internos de ese AAR (`d`, `e`, `f`, `i`, `l`): si cambia el archivo, revísalos.
 3. En `<copia-privada>\android\app\build.gradle.kts`, pon `applicationId = "com.xiaomi.xms.wearable.demo"` (el
    `namespace` no se toca), sube `versionCode` y añade dentro de `dependencies`:
 
@@ -28,12 +29,12 @@ Nada de esto va a Git ni a la CI: se hace en **copias fuera del repositorio**. L
    implementation(files("../band-link/libs/xms-wearable-lib_1.4_release.aar"))
    ```
 
-4. Copia estos tres archivos desde `poc/notify-hevy/android/`:
-   - `NotifyBandLink.kt` y `WearableTransport.kt` a `<copia-privada>\android\app\src\main\java\io\github\davidcoalmagro\hevybandremote\bandlink\`
+4. Copia estos cinco archivos desde `poc/notify-hevy/android/`:
+   - `NotifyBandLink.kt`, `RestEnd.kt`, `WearableTransport.kt` y `WorkoutStart.kt` a `<copia-privada>\android\app\src\main\java\io\github\davidcoalmagro\hevybandremote\bandlink\`
    - `PrivateHevyApplication.kt` a `<copia-privada>\android\app\src\main\java\io\github\davidcoalmagro\hevybandremote\`
 5. En `<copia-privada>\android\app\src\main\AndroidManifest.xml`, cambia `android:name=".HevyRemoteApplication"` por `android:name=".PrivateHevyApplication"`.
    Las consultas de visibilidad de Hevy y Notify ya vienen en el manifiesto.
-   Copia también `poc/notify-hevy/android/test/NotifyBandLinkTest.kt` a la carpeta de pruebas `bandlink` de `app`.
+   Copia también los tres archivos de `poc/notify-hevy/android/test/` a la carpeta de pruebas `bandlink` de `app`.
 6. Compila con JDK 17 (ver [DEVELOPMENT.md](../../docs/setup/DEVELOPMENT.md)):
 
    ```powershell
@@ -77,4 +78,11 @@ Nada de esto va a Git ni a la CI: se hace en **copias fuera del repositorio**. L
 - `python tools/check_notify_demo.py <apk> <rpk> --build-tools <ruta>` valida la pareja (ver el [README del PoC](README.md)).
 - En la pulsera, la página debe pasar de «Conectando…» a la serie o a «Sin entreno», y no decir «Sin canal». La pulsera no puede
   enviar nada (error 1006) hasta que recibe algo: por eso el móvil le manda un mensaje corto cada 5 s mientras calla.
+- Actualizar Notify con la app en marcha no debe dejarla colgada: reinstala Notify encima con un entreno abierto. A veces Notify
+  no arranca su Bluetooth después de actualizarse: si en 30 s no conecta, ábrela una vez. El proceso de la app debe ser el
+  mismo. Si la app de la pulsera estaba abierta durante el corte, puede mostrar la serie y no poder completarla: sal y ábrela.
+- Al empezar un entreno, la app de la pulsera se abre sola una vez. No enciende la pantalla. Si se quedó abierta del entreno
+  anterior, puede seguir mostrando ese: pulsa «Salir» y ábrela.
+- Al terminar solo un descanso, la pulsera recibe «Descanso terminado» y vibra. Si se omite el descanso, no. La primera vez
+  Notify puede pedir permiso. El resultado queda en `adb logcat -s HevyRemote`.
 - En Android puede hacer falta «Permitir ajustes restringidos» en la ficha de la app antes de dar el acceso a notificaciones.

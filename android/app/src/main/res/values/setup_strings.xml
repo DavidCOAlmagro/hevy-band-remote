@@ -24,7 +24,7 @@
     <string name="setup_band_ok">Pulsera conectada.</string>
     <string name="setup_band_connecting">Conectando con la pulsera…</string>
     <string name="setup_band_standby">Sin entrenamiento: el canal se abrirá al empezar uno.</string>
-    <string name="setup_band_problem">No se alcanza la pulsera. Acércala, activa el Bluetooth y comprueba que Notify está abierta. Se reintenta sola.</string>
+    <string name="setup_band_problem">No se alcanza la pulsera. Abre Notify: a veces se para al actualizarse. Si sigue igual, acerca la pulsera y activa el Bluetooth. Se reintenta sola.</string>
     <string name="setup_band_unavailable">Esta compilación no incluye el canal con la pulsera.</string>
     <string name="setup_band_app_unknown">El móvil no puede comprobarlo. Si no aparece nada al empezar, abre la app en la pulsera.</string>
     <string name="setup_workout_ok">Entrenamiento de Hevy detectado.</string>
@@ -35,6 +35,6 @@
     <string name="setup_action_install_hevy">Buscar Hevy en la tienda</string>
     <string name="setup_action_open_hevy">Abrir Hevy</string>
     <string name="setup_action_install_notify">Buscar Notify en la tienda</string>
-    <string name="setup_action_open_bluetooth">Abrir ajustes de Bluetooth</string>
+    <string name="setup_action_open_notify">Abrir Notify</string>
     <string name="setup_action_failed">No se pudo abrir el ajuste. Hazlo a mano desde Ajustes.</string>
 </resources>
